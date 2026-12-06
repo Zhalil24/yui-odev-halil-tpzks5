@@ -39,10 +39,10 @@ Yerel klasör: C:\Users\User\Desktop\yui_halil_project
 yui_halil_project/
 ├─ db/
 │  └─ sql/                         # Flyway migration'ları: V1__create_customers.sql ...
-├─ YuiHalil.slnx                  # solution kökte
 ├─ Directory.Build.props / Directory.Packages.props (merkezi paket sürümleri) / global.json
 ├─ src/
 │  ├─ backend/
+│  │  ├─ YuiHalil.slnx            # backend solution (VS'de sadece backend açılır; testleri de içerir)
 │  │  ├─ YuiHalil.Api/
 │  │  ├─ YuiHalil.Bll/
 │  │  ├─ YuiHalil.Dal/
@@ -623,7 +623,7 @@ CREATE TABLE customers (
 - Halil'in makinesinde şu an .NET 9 SDK var; .NET 10 SDK kurulmalı (`winget install Microsoft.DotNet.SDK.10`).
 
 ## 12. Yol haritası (ilerledikçe işaretle)
-- [x] 1. Repo iskeleti: slnx + 8 proje + test projesi, merkezi paket sürümleri, .gitignore, .editorconfig
+- [x] 1. Repo iskeleti: src/backend/YuiHalil.slnx + 8 proje + test projesi, merkezi paket sürümleri, .gitignore, .editorconfig
 - [x] 2. Flyway SQL migration'ları (V1 customers, V2 accounts, V3 transactions, V4 append-only trigger'lar, V5 users)
 - [x] 3. Entity'ler, DbContext (snake_case eşleme), Repository + UnitOfWork
 - [x] 4. Api altyapısı: GlobalExceptionHandler, ProblemDetails, ValidationFilter, OpenAPI + Scalar, health

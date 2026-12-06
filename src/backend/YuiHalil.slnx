@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="YuiHalil.Api/YuiHalil.Api.csproj" />
+    <Project Path="YuiHalil.Bll/YuiHalil.Bll.csproj" />
+    <Project Path="YuiHalil.Dal/YuiHalil.Dal.csproj" />
+    <Project Path="YuiHalil.Dto/YuiHalil.Dto.csproj" />
+    <Project Path="YuiHalil.Entity/YuiHalil.Entity.csproj" />
+    <Project Path="YuiHalil.IoC/YuiHalil.IoC.csproj" />
+    <Project Path="YuiHalil.Model/YuiHalil.Model.csproj" />
+    <Project Path="YuiHalil.Utility/YuiHalil.Utility.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="../../tests/YuiHalil.Tests/YuiHalil.Tests.csproj" />
+  </Folder>
+  <Folder Name="/solution-items/">
+    <File Path="../../Directory.Build.props" />
+    <File Path="../../Directory.Packages.props" />
+    <File Path="../../global.json" />
+  </Folder>
+</Solution>

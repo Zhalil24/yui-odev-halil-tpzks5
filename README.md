@@ -54,6 +54,8 @@ docker compose up -d postgres flyway
 
 # API (http://localhost:5080/scalar)
 dotnet run --project src/backend/YuiHalil.Api
+
+# Visual Studio 2026: src/backend/YuiHalil.slnx (yalnızca backend ve testleri içerir)
 ```
 
 `appsettings.Development.json` lokal bağlantı bilgilerini ve geliştirme admin kullanıcısını içerir.
@@ -89,7 +91,7 @@ src/frontend/src/
 ## Testler
 
 ```bash
-dotnet test
+dotnet test src/backend/YuiHalil.slnx
 ```
 
 Integration testleri Testcontainers ile geçici bir PostgreSQL başlatır (Docker çalışıyor olmalı) ve
@@ -102,6 +104,7 @@ para çekme istekleri göndererek kilitleme stratejisini doğrular.
 db/sql/                    Flyway migration'ları (şema, index, trigger)
 src/frontend/              React arayüzü
 src/backend/
+  YuiHalil.slnx            Backend solution (Visual Studio / dotnet CLI)
   YuiHalil.Api/            Controller, validator, exception handler, JWT, Program.cs
   YuiHalil.Bll/            Servisler, iş kuralları, yetki kontrolü, mapping
   YuiHalil.Dal/            DbContext, EF eşlemeleri, repository'ler, UnitOfWork
