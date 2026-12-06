@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\YuiHalil.Bll\YuiHalil.Bll.csproj" />
+    <ProjectReference Include="..\YuiHalil.Dal\YuiHalil.Dal.csproj" />
+  </ItemGroup>
+
+</Project>

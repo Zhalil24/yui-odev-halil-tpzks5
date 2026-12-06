@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\YuiHalil.Bll\YuiHalil.Bll.csproj" />
+    <ProjectReference Include="..\YuiHalil.Dto\YuiHalil.Dto.csproj" />
+    <ProjectReference Include="..\YuiHalil.IoC\YuiHalil.IoC.csproj" />
+  </ItemGroup>
+
+</Project>

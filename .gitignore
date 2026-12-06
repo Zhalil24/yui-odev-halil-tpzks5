@@ -1,0 +1,31 @@
+# .NET build output
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+*.userprefs
+.vs/
+*.rsuser
+TestResults/
+coverage*.json
+coverage*.xml
+
+# Rider / VS Code
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Node / frontend
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# Environment
+.env
+*.local
+
+# OS
+.DS_Store
+Thumbs.db
