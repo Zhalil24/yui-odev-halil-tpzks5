@@ -12,7 +12,7 @@ public sealed class TransactionHistoryQueryValidator : PageQueryValidator<Transa
             .GreaterThan(x => x.From).WithMessage("'To' must be later than 'From'.")
             .When(x => x.From is not null && x.To is not null);
 
-        RuleFor(x => x.MinAmount).GreaterThanOrEqualTo(0).When(x => x.MinAmount is not null);
+        RuleFor(x => x.MinAmount).GreaterThanOrEqualTo(0m).When(x => x.MinAmount is not null);
         RuleFor(x => x.MaxAmount)
             .GreaterThanOrEqualTo(x => x.MinAmount).WithMessage("'MaxAmount' must be greater than or equal to 'MinAmount'.")
             .When(x => x.MinAmount is not null && x.MaxAmount is not null);
