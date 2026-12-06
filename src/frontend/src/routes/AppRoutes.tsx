@@ -6,6 +6,7 @@ import { DashboardPage } from '../pages/DashboardPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { CustomersPage } from '../pages/customers/CustomersPage';
 import { CustomerDetailPage } from '../pages/customers/CustomerDetailPage';
+import { AccountDetailPage } from '../pages/accounts/AccountDetailPage';
 
 export function AppRoutes() {
   return (
@@ -16,6 +17,7 @@ export function AppRoutes() {
         <Route element={<MainLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="customers/:customerId" element={<CustomerDetailPage />} />
+          <Route path="accounts/:accountId" element={<AccountDetailPage />} />
 
           <Route element={<ProtectedRoute requireAdmin />}>
             <Route path="customers" element={<CustomersPage />} />

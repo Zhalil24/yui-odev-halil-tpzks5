@@ -3,6 +3,7 @@ import accountsReducer from './slices/accountsSlice';
 import authReducer from './slices/authSlice';
 import customersReducer from './slices/customersSlice';
 import notificationReducer from './slices/notificationSlice';
+import transactionsReducer from './slices/transactionsSlice';
 import { sessionListener } from './sessionListener';
 
 export const store = configureStore({
@@ -10,6 +11,7 @@ export const store = configureStore({
     auth: authReducer,
     customers: customersReducer,
     accounts: accountsReducer,
+    transactions: transactionsReducer,
     notification: notificationReducer,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware().prepend(sessionListener.middleware),
