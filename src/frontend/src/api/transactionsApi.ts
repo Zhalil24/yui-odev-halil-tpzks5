@@ -1,5 +1,5 @@
 import { httpClient } from './httpClient';
-import type { CashOperationRequest, Transaction, TransferRequest } from '../types/api';
+import type { CashOperationRequest, Transaction, TransactionDetail, TransferRequest } from '../types/api';
 
 export const transactionsApi = {
   deposit: (accountId: number, request: CashOperationRequest) =>
@@ -10,4 +10,13 @@ export const transactionsApi = {
 
   transfer: (request: TransferRequest) =>
     httpClient.post<Transaction>('/api/transfers', request).then((response) => response.data),
+
+  getById: (id: number) =>
+    httpClient.get<TransactionDetail>(`/api/transactions/${id}`).then((response) => response.data),
+
+  /** The PDF is fetched with axios (not a plain link) so the bearer token is sent by the interceptor. */
+  getReceipt: (id: number) =>
+    httpClient
+      .get<Blob>(`/api/transactions/${id}/receipt`, { responseType: 'blob' })
+      .then((response) => response.data),
 };

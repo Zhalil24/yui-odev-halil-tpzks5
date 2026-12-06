@@ -96,12 +96,36 @@ export interface AccountTransaction {
   type: TransactionType;
   status: TransactionStatus;
   direction: TransactionDirection;
+  /** Sender of an incoming transfer, receiver of an outgoing one. */
   counterpartyAccountId: number | null;
+  counterpartyAccountNo: string | null;
+  counterpartyName: string | null;
   amount: number;
   description: string | null;
   failureReason: string | null;
   createdAt: string;
   completedAt: string | null;
+}
+
+export interface TransactionParty {
+  accountId: number;
+  accountNo: string;
+  customerName: string;
+}
+
+export interface TransactionDetail {
+  id: number;
+  transactionNo: string;
+  type: TransactionType;
+  status: TransactionStatus;
+  amount: number;
+  currency: string;
+  description: string | null;
+  failureReason: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  source: TransactionParty | null;
+  target: TransactionParty | null;
 }
 
 export interface CashOperationRequest {
@@ -111,7 +135,8 @@ export interface CashOperationRequest {
 
 export interface TransferRequest {
   sourceAccountId: number;
-  targetAccountId: number;
+  /** Receiver account number, e.g. YH0000000001. */
+  targetAccountNo: string;
   amount: number;
   description?: string | null;
 }

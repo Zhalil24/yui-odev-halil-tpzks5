@@ -15,16 +15,18 @@ interface TransferDialogProps {
   onCompleted: () => void;
 }
 
+const ACCOUNT_NO_PATTERN = /^YH\d{10}$/;
+
 export function TransferDialog({ open, sourceAccount, onClose, onCompleted }: TransferDialogProps) {
   const dispatch = useAppDispatch();
-  const [targetAccountId, setTargetAccountId] = useState('');
+  const [targetAccountNo, setTargetAccountNo] = useState('');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reset = () => {
-    setTargetAccountId('');
+    setTargetAccountNo('');
     setAmount('');
     setDescription('');
     setError(null);
@@ -37,12 +39,12 @@ export function TransferDialog({ open, sourceAccount, onClose, onCompleted }: Tr
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const targetId = Number(targetAccountId);
-    if (!Number.isInteger(targetId) || targetId <= 0) {
-      setError('Geçerli bir hedef hesap ID girin.');
+    const accountNo = targetAccountNo.trim().toUpperCase();
+    if (!ACCOUNT_NO_PATTERN.test(accountNo)) {
+      setError('Hesap numarası YH ile başlayıp 10 rakamla devam etmeli (ör. YH0000000001).');
       return;
     }
-    if (targetId === sourceAccount.id) {
+    if (accountNo === sourceAccount.accountNo) {
       setError('Kaynak ve hedef hesap aynı olamaz.');
       return;
     }
@@ -58,7 +60,7 @@ export function TransferDialog({ open, sourceAccount, onClose, onCompleted }: Tr
       const transaction = await dispatch(
         transfer({
           sourceAccountId: sourceAccount.id,
-          targetAccountId: targetId,
+          targetAccountNo: accountNo,
           amount: parseAmount(amount),
           description: description.trim() || null,
         }),
@@ -84,12 +86,13 @@ export function TransferDialog({ open, sourceAccount, onClose, onCompleted }: Tr
             </Alert>
             {error && <Alert severity="error">{error}</Alert>}
             <TextField
-              label="Hedef hesap ID"
-              value={targetAccountId}
-              onChange={(event) => setTargetAccountId(event.target.value)}
+              label="Alıcı hesap no"
+              placeholder="YH0000000001"
+              value={targetAccountNo}
+              onChange={(event) => setTargetAccountNo(event.target.value.toUpperCase())}
               required
               autoFocus
-              slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+              slotProps={{ htmlInput: { maxLength: 12 } }}
             />
             <TextField
               label="Tutar"

@@ -1,4 +1,5 @@
 import {
+  IconButton,
   Paper,
   Table,
   TableBody,
@@ -11,6 +12,8 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import type { AccountTransaction, SortDirection, TransactionSortField } from '../../types/api';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { transactionTypeLabels } from '../../utils/labels';
@@ -27,6 +30,29 @@ interface TransactionHistoryTableProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   onSortChange: (sortBy: TransactionSortField, sortDirection: SortDirection) => void;
+  onViewReceipt: (transaction: AccountTransaction) => void;
+  onDownloadReceipt: (transaction: AccountTransaction) => void;
+}
+
+/** Sender / receiver of a transfer; deposits and withdrawals have no counterparty. */
+function Counterparty({ transaction }: { transaction: AccountTransaction }) {
+  if (!transaction.counterpartyAccountNo) {
+    return <>-</>;
+  }
+
+  return (
+    <>
+      <Typography variant="caption" color="text.secondary" component="div">
+        {transaction.direction === 'In' ? 'Gönderen' : 'Alıcı'}
+      </Typography>
+      <Typography variant="body2" component="div">
+        {transaction.counterpartyName}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" component="div">
+        {transaction.counterpartyAccountNo}
+      </Typography>
+    </>
+  );
 }
 
 export function TransactionHistoryTable({
@@ -40,6 +66,8 @@ export function TransactionHistoryTable({
   onPageChange,
   onPageSizeChange,
   onSortChange,
+  onViewReceipt,
+  onDownloadReceipt,
 }: TransactionHistoryTableProps) {
   const sortLabel = (field: TransactionSortField, label: string) => (
     <TableSortLabel
@@ -60,10 +88,11 @@ export function TransactionHistoryTable({
               <TableCell>{sortLabel('CreatedAt', 'Tarih')}</TableCell>
               <TableCell>İşlem no</TableCell>
               <TableCell>Tür</TableCell>
-              <TableCell>Karşı hesap</TableCell>
+              <TableCell>Karşı taraf</TableCell>
               <TableCell>Açıklama</TableCell>
               <TableCell>Durum</TableCell>
               <TableCell align="right">{sortLabel('Amount', 'Tutar')}</TableCell>
+              <TableCell align="center">Dekont</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -74,7 +103,9 @@ export function TransactionHistoryTable({
                   <TableCell>{formatDateTime(transaction.createdAt)}</TableCell>
                   <TableCell>{transaction.transactionNo}</TableCell>
                   <TableCell>{transactionTypeLabels[transaction.type]}</TableCell>
-                  <TableCell>{transaction.counterpartyAccountId ?? '-'}</TableCell>
+                  <TableCell>
+                    <Counterparty transaction={transaction} />
+                  </TableCell>
                   <TableCell>{transaction.description ?? '-'}</TableCell>
                   <TableCell>
                     <Tooltip title={transaction.failureReason ?? ''}>
@@ -93,12 +124,30 @@ export function TransactionHistoryTable({
                     {isIncoming ? '+' : '-'}
                     {formatMoney(transaction.amount, currency)}
                   </TableCell>
+                  <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
+                    {transaction.status === 'Completed' ? (
+                      <>
+                        <Tooltip title="Dekontu görüntüle">
+                          <IconButton size="small" onClick={() => onViewReceipt(transaction)}>
+                            <ReceiptLongOutlinedIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Dekontu indir">
+                          <IconButton size="small" onClick={() => onDownloadReceipt(transaction)}>
+                            <FileDownloadOutlinedIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </>
+                    ) : (
+                      '-'
+                    )}
+                  </TableCell>
                 </TableRow>
               );
             })}
             {transactions.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7}>
+                <TableCell colSpan={8}>
                   <Typography color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
                     İşlem bulunamadı.
                   </Typography>

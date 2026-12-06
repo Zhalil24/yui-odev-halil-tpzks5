@@ -5,6 +5,10 @@ import CallReceivedIcon from '@mui/icons-material/CallReceived';
 import CallMadeIcon from '@mui/icons-material/CallMade';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import type { ApiError } from '../../api/apiError';
+import { transactionsApi } from '../../api/transactionsApi';
+import type { AccountTransaction } from '../../types/api';
+import { downloadBlob, receiptFileName } from '../../utils/download';
+import { ReceiptDialog } from '../../components/transactions/ReceiptDialog';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorAlert } from '../../components/common/ErrorAlert';
@@ -33,6 +37,7 @@ export function AccountDetailPage() {
   );
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
   const [statusUpdating, setStatusUpdating] = useState(false);
+  const [receiptTransaction, setReceiptTransaction] = useState<AccountTransaction | null>(null);
 
   const account = selected?.id === accountId ? selected : null;
 
@@ -70,6 +75,15 @@ export function AccountDetailPage() {
       dispatch(notifyError((error as ApiError).message));
     } finally {
       setStatusUpdating(false);
+    }
+  };
+
+  const downloadReceipt = async (transaction: AccountTransaction) => {
+    try {
+      const pdf = await transactionsApi.getReceipt(transaction.id);
+      downloadBlob(pdf, receiptFileName(transaction.transactionNo));
+    } catch (error) {
+      dispatch(notifyError((error as ApiError).message));
     }
   };
 
@@ -145,6 +159,8 @@ export function AccountDetailPage() {
             onPageChange={(page) => dispatch(setHistoryQuery({ page }))}
             onPageSizeChange={(pageSize) => dispatch(setHistoryQuery({ pageSize, page: 1 }))}
             onSortChange={(sortBy, sortDirection) => dispatch(setHistoryQuery({ sortBy, sortDirection, page: 1 }))}
+            onViewReceipt={setReceiptTransaction}
+            onDownloadReceipt={downloadReceipt}
           />
         )
       )}
@@ -162,6 +178,7 @@ export function AccountDetailPage() {
         onClose={() => setOpenDialog(null)}
         onCompleted={handleCompleted}
       />
+      <ReceiptDialog transaction={receiptTransaction} onClose={() => setReceiptTransaction(null)} />
     </>
   );
 }
