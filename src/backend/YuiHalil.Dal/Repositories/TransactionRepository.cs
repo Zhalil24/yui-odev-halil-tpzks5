@@ -8,7 +8,7 @@ using YuiHalil.Model.Queries;
 
 namespace YuiHalil.Dal.Repositories;
 
-public sealed class TransactionRepository(AppDbContext context) : Repository<Transaction>(context), ITransactionRepository
+public sealed class TransactionRepository(AppDbContext context) : GenericRepository<Transaction>(context), ITransactionRepository
 {
     public Task<long> GetNextTransactionSequenceAsync(CancellationToken ct)
         => Context.Database
@@ -18,7 +18,7 @@ public sealed class TransactionRepository(AppDbContext context) : Repository<Tra
     public Task<PagedResult<Transaction>> GetAccountHistoryAsync(long accountId, TransactionHistoryQuery query, CancellationToken ct)
     {
         // Served by the partial indexes on (source_account_id, created_at) and (target_account_id, created_at).
-        var transactions = Context.Transactions
+        var transactions = Table
             .AsNoTracking()
             .Where(x => x.SourceAccountId == accountId || x.TargetAccountId == accountId);
 

@@ -8,17 +8,11 @@ using YuiHalil.Model.Queries;
 
 namespace YuiHalil.Dal.Repositories;
 
-public sealed class CustomerRepository(AppDbContext context) : Repository<Customer>(context), ICustomerRepository
+public sealed class CustomerRepository(AppDbContext context) : GenericRepository<Customer>(context), ICustomerRepository
 {
-    public Task<bool> ExistsAsync(long id, CancellationToken ct)
-        => Context.Customers.AnyAsync(x => x.Id == id, ct);
-
-    public Task<bool> EmailExistsAsync(string email, CancellationToken ct)
-        => Context.Customers.AnyAsync(x => x.Email == email, ct);
-
     public Task<PagedResult<Customer>> GetPagedAsync(CustomerListQuery query, CancellationToken ct)
     {
-        var customers = Context.Customers.AsNoTracking();
+        var customers = Table.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {

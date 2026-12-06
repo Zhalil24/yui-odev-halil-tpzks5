@@ -22,7 +22,7 @@ public sealed class AuthService(
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct)
     {
         var email = request.Email.Trim().ToLowerInvariant();
-        var user = await userRepository.GetByEmailAsync(email, ct);
+        var user = await userRepository.GetAsync(x => x.Email == email, ct, asNoTracking: true);
 
         // Same error for "unknown email" and "wrong password": do not reveal which emails exist.
         if (user is null ||
@@ -40,7 +40,7 @@ public sealed class AuthService(
 
     public async Task EnsureAdminAsync(string email, string password, CancellationToken ct)
     {
-        if (await userRepository.AnyWithRoleAsync(UserRole.Admin, ct))
+        if (await userRepository.AnyAsync(x => x.Role == UserRole.Admin, ct))
         {
             return;
         }

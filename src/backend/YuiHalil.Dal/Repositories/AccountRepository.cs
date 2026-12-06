@@ -6,23 +6,13 @@ using YuiHalil.Entity.Enums;
 
 namespace YuiHalil.Dal.Repositories;
 
-public sealed class AccountRepository(AppDbContext context) : Repository<Account>(context), IAccountRepository
+public sealed class AccountRepository(AppDbContext context) : GenericRepository<Account>(context), IAccountRepository
 {
-    public Task<bool> ExistsAsync(long id, CancellationToken ct)
-        => Context.Accounts.AnyAsync(x => x.Id == id, ct);
-
     public Task<long?> GetCustomerIdAsync(long accountId, CancellationToken ct)
-        => Context.Accounts
+        => Table
             .Where(x => x.Id == accountId)
             .Select(x => (long?)x.CustomerId)
             .FirstOrDefaultAsync(ct);
-
-    public async Task<IReadOnlyList<Account>> GetByCustomerIdAsync(long customerId, CancellationToken ct)
-        => await Context.Accounts
-            .AsNoTracking()
-            .Where(x => x.CustomerId == customerId)
-            .OrderBy(x => x.Id)
-            .ToListAsync(ct);
 
     public Task<long> GetNextAccountSequenceAsync(CancellationToken ct)
         => Context.Database
@@ -33,7 +23,7 @@ public sealed class AccountRepository(AppDbContext context) : Repository<Account
     // A single statement: the row lock is taken and released by PostgreSQL, no read-modify-write race.
     public async Task<bool> TryCreditAsync(long accountId, decimal amount, DateTime updatedAt, CancellationToken ct)
     {
-        var affectedRows = await Context.Accounts
+        var affectedRows = await Table
             .Where(x => x.Id == accountId && x.Status == AccountStatus.Active)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(x => x.Balance, x => x.Balance + amount)
@@ -45,7 +35,7 @@ public sealed class AccountRepository(AppDbContext context) : Repository<Account
     // UPDATE accounts SET balance = balance - @amount ... WHERE id = @id AND status = Active AND balance >= @amount
     public async Task<bool> TryDebitAsync(long accountId, decimal amount, DateTime updatedAt, CancellationToken ct)
     {
-        var affectedRows = await Context.Accounts
+        var affectedRows = await Table
             .Where(x => x.Id == accountId && x.Status == AccountStatus.Active && x.Balance >= amount)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(x => x.Balance, x => x.Balance - amount)
@@ -59,7 +49,7 @@ public sealed class AccountRepository(AppDbContext context) : Repository<Account
         var ids = accountIds.Distinct().ToArray();
 
         // ToListAsync keeps the SQL as written; operators like SingleOrDefault would wrap it in a sub-query.
-        return await Context.Accounts
+        return await Table
             .FromSql($"SELECT * FROM accounts WHERE id = ANY({ids}) ORDER BY id FOR UPDATE")
             .ToListAsync(ct);
     }

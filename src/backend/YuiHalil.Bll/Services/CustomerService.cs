@@ -24,7 +24,7 @@ public sealed class CustomerService(
     public async Task<CustomerResponse> CreateAsync(CreateCustomerRequest request, CancellationToken ct)
     {
         var email = NormalizeEmail(request.Email);
-        if (await customerRepository.EmailExistsAsync(email, ct) || await userRepository.EmailExistsAsync(email, ct))
+        if (await customerRepository.AnyAsync(x => x.Email == email, ct) || await userRepository.AnyAsync(x => x.Email == email, ct))
         {
             throw EmailAlreadyExists(email);
         }

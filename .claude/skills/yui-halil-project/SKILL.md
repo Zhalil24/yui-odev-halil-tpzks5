@@ -73,7 +73,7 @@ yui_halil_project/
 
 Kesin kurallar:
 - Controller ince: validate → servisi çağır → sonucu döndür. if/else iş kuralı yok.
-- Repository **asla** `SaveChanges` çağırmaz. Kaydetme ve transaction `IUnitOfWork` üzerinden servisten yönetilir. (Transferde atomiklik buna bağlı.)
+- Repository'ler `GenericRepository<T>`'den türer ve **asla** `SaveChanges` çağırmaz. Kaydetme ve transaction `IUnitOfWork` üzerinden servisten yönetilir. (Transferde atomiklik buna bağlı.)
 - Servisler entity değil DTO döndürür. Entity Api katmanına çıkmaz.
 - Her şey async; her metot `CancellationToken ct` alır ve aşağı geçirir. `.Result` / `.Wait()` YASAK.
 - Exception'lar Model'de HTTP bilmez; hangi exception'ın hangi status code olduğu Api'deki exception handler'da belirlenir.
@@ -216,57 +216,28 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 ```
 > Şema Flyway SQL'inde tanımlıdır; configuration sadece eşleme yapar. snake_case için `EFCore.NamingConventions` paketi EF Core 10 sürümüyle uyumluysa `UseSnakeCaseNamingConvention()` kullanılıp `HasColumnName` satırları kaldırılabilir (ilk adımda kontrol et).
 
-### 5.5 Dal — Repository ve UnitOfWork
+### 5.5 Dal — Generic repository ve UnitOfWork
+`IGenericRepository<TEntity>` / `GenericRepository<TEntity>` her entity repository'sinin tabanıdır:
+`GetByIdAsync`, `GetAsync(filter, asNoTracking)`, `GetListAsync(filter)` (no-tracking, Id sıralı), `AnyAsync`,
+`CountAsync`, `AddAsync`, `AddRangeAsync`, `Update`, `UpdateRange`.
+Bilinçli tercihler: async, `SaveChanges` YOK (UnitOfWork'te), `Delete` YOK (finansal kayıt silinmez).
+Basit sorgular generic metotlarla servisten yapılır (`customerRepository.AnyAsync(x => x.Email == email, ct)`);
+özel SQL/kilit/sayfalama gerektirenler özel repository'de isimli metot olur. Open generic DI'a kayıtlıdır.
 ```csharp
-namespace YuiHalil.Dal.Repositories.Interfaces;
-
-public interface IRepository<TEntity> where TEntity : BaseEntity
+public interface IAccountRepository : IGenericRepository<Account>
 {
-    Task<TEntity?> GetByIdAsync(long id, CancellationToken ct);
-    Task AddAsync(TEntity entity, CancellationToken ct);
+    Task<long?> GetCustomerIdAsync(long accountId, CancellationToken ct);
+    Task<IReadOnlyList<Account>> GetForUpdateAsync(IReadOnlyCollection<long> accountIds, CancellationToken ct);
 }
 
-public interface IAccountRepository : IRepository<Account>
+public sealed class AccountRepository(AppDbContext context) : GenericRepository<Account>(context), IAccountRepository
 {
-    Task<IReadOnlyList<Account>> GetByCustomerIdAsync(long customerId, CancellationToken ct);
-    Task<IReadOnlyList<Account>> GetForUpdateAsync(IReadOnlyCollection<long> ids, CancellationToken ct);
-}
-
-public interface IUnitOfWork
-{
-    Task<int> SaveChangesAsync(CancellationToken ct);
-    Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> action, CancellationToken ct);
-}
-```
-```csharp
-namespace YuiHalil.Dal.Repositories;
-
-public class Repository<TEntity>(AppDbContext context) : IRepository<TEntity> where TEntity : BaseEntity
-{
-    protected AppDbContext Context { get; } = context;
-
-    public Task<TEntity?> GetByIdAsync(long id, CancellationToken ct)
-        => Context.Set<TEntity>().FirstOrDefaultAsync(x => x.Id == id, ct);
-
-    public async Task AddAsync(TEntity entity, CancellationToken ct)
-        => await Context.Set<TEntity>().AddAsync(entity, ct);
-}
-
-public sealed class AccountRepository(AppDbContext context) : Repository<Account>(context), IAccountRepository
-{
-    public async Task<IReadOnlyList<Account>> GetByCustomerIdAsync(long customerId, CancellationToken ct)
-        => await Context.Accounts.AsNoTracking()
-            .Where(x => x.CustomerId == customerId)
-            .OrderBy(x => x.Id)
-            .ToListAsync(ct);
-
     // Satırları ID sırasıyla kilitler (deadlock önleme). Transaction içinde çağrılmalıdır.
-    // ToListAsync kullanılır; SingleOrDefault gibi operatörler sorguyu sarmalar.
-    public async Task<IReadOnlyList<Account>> GetForUpdateAsync(IReadOnlyCollection<long> ids, CancellationToken ct)
+    public async Task<IReadOnlyList<Account>> GetForUpdateAsync(IReadOnlyCollection<long> accountIds, CancellationToken ct)
     {
-        var idArray = ids.ToArray();
-        return await Context.Accounts
-            .FromSql($"SELECT * FROM accounts WHERE id = ANY({idArray}) ORDER BY id FOR UPDATE")
+        var ids = accountIds.Distinct().ToArray();
+        return await Table
+            .FromSql($"SELECT * FROM accounts WHERE id = ANY({ids}) ORDER BY id FOR UPDATE")
             .ToListAsync(ct);
     }
 }

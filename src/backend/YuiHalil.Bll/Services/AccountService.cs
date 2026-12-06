@@ -61,7 +61,7 @@ public sealed class AccountService(
         accessGuard.EnsureCanAccessCustomer(customerId);
         await EnsureCustomerExistsAsync(customerId, ct);
 
-        var accounts = await accountRepository.GetByCustomerIdAsync(customerId, ct);
+        var accounts = await accountRepository.GetListAsync(x => x.CustomerId == customerId, ct);
         return accounts.Adapt<List<AccountResponse>>();
     }
 
@@ -84,7 +84,7 @@ public sealed class AccountService(
 
     private async Task EnsureCustomerExistsAsync(long customerId, CancellationToken ct)
     {
-        if (!await customerRepository.ExistsAsync(customerId, ct))
+        if (!await customerRepository.AnyAsync(x => x.Id == customerId, ct))
         {
             throw new NotFoundException(ErrorCodes.CustomerNotFound, $"Customer {customerId} was not found.");
         }

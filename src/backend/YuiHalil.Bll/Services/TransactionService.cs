@@ -103,7 +103,7 @@ public sealed class TransactionService(
         CancellationToken ct)
     {
         await accessGuard.EnsureCanAccessAccountAsync(accountId, ct);
-        if (!await accountRepository.ExistsAsync(accountId, ct))
+        if (!await accountRepository.AnyAsync(x => x.Id == accountId, ct))
         {
             throw new NotFoundException(ErrorCodes.AccountNotFound, $"Account {accountId} was not found.");
         }

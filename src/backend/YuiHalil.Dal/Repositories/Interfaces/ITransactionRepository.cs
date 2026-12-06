@@ -4,7 +4,7 @@ using YuiHalil.Model.Queries;
 
 namespace YuiHalil.Dal.Repositories.Interfaces;
 
-public interface ITransactionRepository : IRepository<Transaction>
+public interface ITransactionRepository : IGenericRepository<Transaction>
 {
     Task<long> GetNextTransactionSequenceAsync(CancellationToken ct);
 
