@@ -8,6 +8,9 @@ namespace YuiHalil.Dal.Repositories;
 
 public sealed class AccountRepository(AppDbContext context) : Repository<Account>(context), IAccountRepository
 {
+    public Task<bool> ExistsAsync(long id, CancellationToken ct)
+        => Context.Accounts.AnyAsync(x => x.Id == id, ct);
+
     public async Task<IReadOnlyList<Account>> GetByCustomerIdAsync(long customerId, CancellationToken ct)
         => await Context.Accounts
             .AsNoTracking()

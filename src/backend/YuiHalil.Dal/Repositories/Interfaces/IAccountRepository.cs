@@ -4,6 +4,7 @@ namespace YuiHalil.Dal.Repositories.Interfaces;
 
 public interface IAccountRepository : IRepository<Account>
 {
+    Task<bool> ExistsAsync(long id, CancellationToken ct);
     Task<IReadOnlyList<Account>> GetByCustomerIdAsync(long customerId, CancellationToken ct);
     Task<long> GetNextAccountSequenceAsync(CancellationToken ct);
 

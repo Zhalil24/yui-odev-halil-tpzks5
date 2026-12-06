@@ -7,6 +7,9 @@ using YuiHalil.Dto.Transactions;
 using YuiHalil.Entity.Entities;
 using YuiHalil.Entity.Enums;
 using YuiHalil.Model.Exceptions;
+using YuiHalil.Model.Paging;
+using YuiHalil.Model.Queries;
+using YuiHalil.Utility.Dates;
 
 namespace YuiHalil.Bll.Services;
 
@@ -78,6 +81,26 @@ public sealed class TransactionService(
             ?? throw new NotFoundException(ErrorCodes.TransactionNotFound, $"Transaction {id} was not found.");
 
         return transaction.Adapt<TransactionResponse>();
+    }
+
+    public async Task<PagedResult<AccountTransactionResponse>> GetAccountHistoryAsync(
+        long accountId,
+        TransactionHistoryQuery query,
+        CancellationToken ct)
+    {
+        if (!await accountRepository.ExistsAsync(accountId, ct))
+        {
+            throw new NotFoundException(ErrorCodes.AccountNotFound, $"Account {accountId} was not found.");
+        }
+
+        var normalizedQuery = query with
+        {
+            From = DateTimeHelper.ToUtc(query.From),
+            To = DateTimeHelper.ToUtc(query.To)
+        };
+
+        var history = await transactionRepository.GetAccountHistoryAsync(accountId, normalizedQuery, ct);
+        return history.Map(transaction => ToAccountTransaction(transaction, accountId));
     }
 
     /// <summary>
@@ -152,6 +175,25 @@ public sealed class TransactionService(
             FailureReason = failureReason,
             CreatedAt = now
         };
+    }
+
+    // Manual mapping: direction and counterparty depend on which account the history belongs to.
+    private static AccountTransactionResponse ToAccountTransaction(Transaction transaction, long accountId)
+    {
+        var isOutgoing = transaction.SourceAccountId == accountId;
+
+        return new AccountTransactionResponse(
+            transaction.Id,
+            transaction.TransactionNo,
+            transaction.Type,
+            transaction.Status,
+            isOutgoing ? TransactionDirection.Out : TransactionDirection.In,
+            isOutgoing ? transaction.TargetAccountId : transaction.SourceAccountId,
+            transaction.Amount,
+            transaction.Description,
+            transaction.FailureReason,
+            transaction.CreatedAt,
+            transaction.CompletedAt);
     }
 
     private static Account FindAccountOrThrow(IReadOnlyList<Account> accounts, long accountId)
