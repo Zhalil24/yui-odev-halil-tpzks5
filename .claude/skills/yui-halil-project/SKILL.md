@@ -31,8 +31,8 @@ Yerel klasör: C:\Users\User\Desktop\yui_halil_project
 | Auth | JWT (token üretimi Api katmanında), roller Admin/Customer, `users` tablosu, şifre hash: `PasswordHasher<T>` |
 | DB | PostgreSQL |
 | Test | xUnit (Assert) + NSubstitute + Testcontainers (gerçek PostgreSQL). FluentAssertions kullanılmaz (v8 ticari lisans). |
-| Frontend | React + TypeScript + Vite + MUI + React Router + TanStack Query + axios + Recharts |
-| Docker | docker-compose: postgres, flyway (migrate edip kapanır), api, web (nginx) |
+| Frontend | React 19 + TypeScript + Vite + MUI v7 + **Redux Toolkit** (state) + React Router v7 + axios (interceptor'lı) + Recharts |
+| Docker | docker-compose: postgres, flyway (migrate edip kapanır), api, web (nginx; /api'yi api'ye proxy'ler) |
 
 ## 3. Klasör yapısı
 ```
@@ -635,10 +635,20 @@ CREATE TABLE customers (
 - [x] 10. Raporlama (özet, dönemsel, hesap ekstresi — REPEATABLE READ)
 - [x] 11. JWT yetkilendirme (Admin/Customer, IAccessGuard, login rate limit, admin bootstrap)
 - [x] 12. API Dockerfile + docker-compose (postgres → flyway → api)
-- [ ] 13. Frontend (React + TS + MUI) — web servisi compose'a eklenecek
+- [x] 13. Frontend (React + TS + MUI + Redux Toolkit) + nginx/compose web servisi
 - [x] 14. README + docs/ARCHITECTURE.md + docs/API.md + .http örnekleri
 - [ ] 15. Halil'in Windows'ta `dotnet build` / `dotnet test` / `docker compose up --build` doğrulaması ve düzeltmeler
-      (backend, .NET SDK olmayan ortamda derlenmeden yazıldı; SQL migration'lar PostgreSQL 16'da doğrulandı)
+      (backend, .NET SDK olmayan ortamda derlenmeden yazıldı; SQL migration'lar PostgreSQL 16'da doğrulandı;
+      frontend npm erişimi olmadan yazıldı, sadece TS sözdizimi kontrol edildi → `npm install && npm run build` doğrulanmalı)
+
+### Frontend kuralları
+- Klasörler: `api/` (axios instance + interceptor + endpoint modülleri), `store/` (slice'lar, `createApiThunk`, listener),
+  `pages/` (route başına, veri çeker), `components/` (sunum), `layouts/`, `routes/`, `types/` (DTO karşılıkları), `utils/`.
+- Sunucu çağrıları sadece thunk'lar üzerinden; component doğrudan api modülü çağırmaz.
+- Hatalar interceptor'da `ApiError`'a çevrilir; 401'de `logout`. Store, interceptor'a `setupInterceptors` ile main.tsx'te verilir (döngüsel import yok).
+- Yan etkiler reducer'da değil: oturum saklama `sessionListener` (listener middleware) ile.
+- Typed hook'lar: `useAppDispatch` / `useAppSelector`. Mutasyonlarda `dispatch(thunk(arg)).unwrap()` + bildirim slice'ı.
+- UI metinleri Türkçe; kod İngilizce.
 
 ### Uygulanan ek kararlar
 - Sorgu/filtre modelleri (`CustomerListQuery`, `TransactionHistoryQuery`, `DateRangeQuery`) Model'de; Api `[FromQuery]` ile doğrudan kullanır.
