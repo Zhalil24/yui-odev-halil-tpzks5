@@ -18,4 +18,11 @@ public interface IAccountRepository : IRepository<Account>
     /// Returns false when the account does not exist, is not active or has insufficient balance.
     /// </summary>
     Task<bool> TryDebitAsync(long accountId, decimal amount, DateTime updatedAt, CancellationToken ct);
+
+    /// <summary>
+    /// Loads the accounts with <c>SELECT ... FOR UPDATE</c>, always in ascending id order so that two
+    /// opposite transfers (A→B and B→A) lock rows in the same order and cannot deadlock.
+    /// Must be called inside a database transaction; the locks are held until it ends.
+    /// </summary>
+    Task<IReadOnlyList<Account>> GetForUpdateAsync(IReadOnlyCollection<long> accountIds, CancellationToken ct);
 }

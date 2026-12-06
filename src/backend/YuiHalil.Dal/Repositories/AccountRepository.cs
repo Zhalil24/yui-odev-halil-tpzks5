@@ -44,4 +44,14 @@ public sealed class AccountRepository(AppDbContext context) : Repository<Account
 
         return affectedRows == 1;
     }
+
+    public async Task<IReadOnlyList<Account>> GetForUpdateAsync(IReadOnlyCollection<long> accountIds, CancellationToken ct)
+    {
+        var ids = accountIds.Distinct().ToArray();
+
+        // ToListAsync keeps the SQL as written; operators like SingleOrDefault would wrap it in a sub-query.
+        return await Context.Accounts
+            .FromSql($"SELECT * FROM accounts WHERE id = ANY({ids}) ORDER BY id FOR UPDATE")
+            .ToListAsync(ct);
+    }
 }

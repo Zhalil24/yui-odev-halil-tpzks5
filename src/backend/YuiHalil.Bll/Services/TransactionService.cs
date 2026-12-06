@@ -42,6 +42,36 @@ public sealed class TransactionService(
             },
             ct);
 
+    public Task<TransactionResponse> TransferAsync(TransferRequest request, CancellationToken ct)
+    {
+        if (request.SourceAccountId == request.TargetAccountId)
+        {
+            throw new BusinessRuleException(ErrorCodes.SameAccountTransfer, "Source and target accounts must be different.");
+        }
+
+        return ExecuteAsync(
+            new TransactionDraft(TransactionType.Transfer, request.SourceAccountId, request.TargetAccountId, request.Amount, request.Description),
+            async now =>
+            {
+                // Both rows stay locked until commit, so the balance check below cannot be invalidated
+                // by a concurrent withdraw or transfer on the same accounts.
+                var accounts = await accountRepository.GetForUpdateAsync([request.SourceAccountId, request.TargetAccountId], ct);
+                var source = FindAccountOrThrow(accounts, request.SourceAccountId);
+                var target = FindAccountOrThrow(accounts, request.TargetAccountId);
+
+                AccountRules.EnsureActive(source);
+                AccountRules.EnsureActive(target);
+                AccountRules.EnsureSameCurrency(source, target);
+                AccountRules.EnsureSufficientBalance(source, request.Amount);
+
+                source.Balance -= request.Amount;
+                source.UpdatedAt = now;
+                target.Balance += request.Amount;
+                target.UpdatedAt = now;
+            },
+            ct);
+    }
+
     public async Task<TransactionResponse> GetByIdAsync(long id, CancellationToken ct)
     {
         var transaction = await transactionRepository.GetByIdAsync(id, ct)
@@ -123,6 +153,10 @@ public sealed class TransactionService(
             CreatedAt = now
         };
     }
+
+    private static Account FindAccountOrThrow(IReadOnlyList<Account> accounts, long accountId)
+        => accounts.FirstOrDefault(x => x.Id == accountId)
+           ?? throw new NotFoundException(ErrorCodes.AccountNotFound, $"Account {accountId} was not found.");
 
     // Called after a conditional UPDATE matched no row: find out why and throw the matching error.
     private async Task ThrowAccountUnavailableAsync(long accountId, decimal amount, bool requiresBalance, CancellationToken ct)
