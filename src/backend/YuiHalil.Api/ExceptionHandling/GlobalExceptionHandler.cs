@@ -18,6 +18,8 @@ public sealed class GlobalExceptionHandler(
     {
         var (status, title) = exception switch
         {
+            AuthenticationFailedException => (StatusCodes.Status401Unauthorized, "Authentication failed"),
+            ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden"),
             NotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict"),
             BusinessRuleException => (StatusCodes.Status422UnprocessableEntity, "Business rule violation"),

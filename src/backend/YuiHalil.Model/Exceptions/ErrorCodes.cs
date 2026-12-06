@@ -14,4 +14,7 @@ public static class ErrorCodes
     public const string SameAccountTransfer = "SAME_ACCOUNT_TRANSFER";
     public const string CurrencyMismatch = "CURRENCY_MISMATCH";
     public const string ConcurrentUpdate = "CONCURRENT_UPDATE";
+
+    public const string InvalidCredentials = "INVALID_CREDENTIALS";
+    public const string AccessDenied = "ACCESS_DENIED";
 }

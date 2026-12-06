@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuiHalil.Bll.Services.Interfaces;
 using YuiHalil.Dto.Accounts;
 using YuiHalil.Dto.Customers;
 using YuiHalil.Model.Paging;
 using YuiHalil.Model.Queries;
+using YuiHalil.Model.Security;
 
 namespace YuiHalil.Api.Controllers;
 
@@ -12,6 +14,7 @@ namespace YuiHalil.Api.Controllers;
 [Produces("application/json")]
 public sealed class CustomersController(ICustomerService customerService, IAccountService accountService) : ControllerBase
 {
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     [ProducesResponseType<CustomerResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -22,6 +25,7 @@ public sealed class CustomersController(ICustomerService customerService, IAccou
         return CreatedAtAction(nameof(GetById), new { id = customer.Id }, customer);
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpGet]
     [ProducesResponseType<PagedResult<CustomerResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<CustomerResponse>>> GetList([FromQuery] CustomerListQuery query, CancellationToken ct)

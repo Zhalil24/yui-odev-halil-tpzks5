@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuiHalil.Bll.Services.Interfaces;
 using YuiHalil.Dto.Accounts;
 using YuiHalil.Dto.Transactions;
 using YuiHalil.Model.Paging;
 using YuiHalil.Model.Queries;
+using YuiHalil.Model.Security;
 
 namespace YuiHalil.Api.Controllers;
 
@@ -31,6 +33,7 @@ public sealed class AccountsController(IAccountService accountService, ITransact
         => Ok(await accountService.GetByIdAsync(id, ct));
 
     /// <summary>Activates or deactivates an account. Passive accounts cannot send or receive money.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpPatch("{id:long}/status")]
     [ProducesResponseType<AccountResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

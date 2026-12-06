@@ -1,10 +1,13 @@
 using Mapster;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using YuiHalil.Bll.Security;
 using YuiHalil.Bll.Services.Interfaces;
 using YuiHalil.Dal.Extensions;
 using YuiHalil.Dal.Repositories.Interfaces;
 using YuiHalil.Dto.Customers;
 using YuiHalil.Entity.Entities;
+using YuiHalil.Entity.Enums;
 using YuiHalil.Model.Exceptions;
 using YuiHalil.Model.Paging;
 using YuiHalil.Model.Queries;
@@ -13,12 +16,15 @@ namespace YuiHalil.Bll.Services;
 
 public sealed class CustomerService(
     ICustomerRepository customerRepository,
+    IUserRepository userRepository,
+    IPasswordHasher<User> passwordHasher,
+    IAccessGuard accessGuard,
     IUnitOfWork unitOfWork) : ICustomerService
 {
     public async Task<CustomerResponse> CreateAsync(CreateCustomerRequest request, CancellationToken ct)
     {
         var email = NormalizeEmail(request.Email);
-        if (await customerRepository.EmailExistsAsync(email, ct))
+        if (await customerRepository.EmailExistsAsync(email, ct) || await userRepository.EmailExistsAsync(email, ct))
         {
             throw EmailAlreadyExists(email);
         }
@@ -32,7 +38,18 @@ public sealed class CustomerService(
             CreatedAt = DateTime.UtcNow
         };
 
+        // The customer and its login are inserted by one SaveChanges, i.e. in one database transaction.
+        var user = new User
+        {
+            Email = email,
+            Role = UserRole.Customer,
+            Customer = customer,
+            CreatedAt = customer.CreatedAt
+        };
+        user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
+
         await customerRepository.AddAsync(customer, ct);
+        await userRepository.AddAsync(user, ct);
         try
         {
             await unitOfWork.SaveChangesAsync(ct);
@@ -48,6 +65,7 @@ public sealed class CustomerService(
 
     public async Task<CustomerResponse> UpdateAsync(long id, UpdateCustomerRequest request, CancellationToken ct)
     {
+        accessGuard.EnsureCanAccessCustomer(id);
         var customer = await GetCustomerOrThrowAsync(id, ct);
 
         customer.FirstName = request.FirstName.Trim();
@@ -61,6 +79,7 @@ public sealed class CustomerService(
 
     public async Task<CustomerResponse> GetByIdAsync(long id, CancellationToken ct)
     {
+        accessGuard.EnsureCanAccessCustomer(id);
         var customer = await GetCustomerOrThrowAsync(id, ct);
         return customer.Adapt<CustomerResponse>();
     }

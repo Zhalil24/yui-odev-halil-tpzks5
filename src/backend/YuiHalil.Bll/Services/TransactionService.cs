@@ -1,6 +1,7 @@
 using Mapster;
 using Microsoft.Extensions.Logging;
 using YuiHalil.Bll.Rules;
+using YuiHalil.Bll.Security;
 using YuiHalil.Bll.Services.Interfaces;
 using YuiHalil.Dal.Repositories.Interfaces;
 using YuiHalil.Dto.Transactions;
@@ -16,13 +17,17 @@ namespace YuiHalil.Bll.Services;
 public sealed class TransactionService(
     IAccountRepository accountRepository,
     ITransactionRepository transactionRepository,
+    IAccessGuard accessGuard,
     IUnitOfWork unitOfWork,
     ILogger<TransactionService> logger) : ITransactionService
 {
     private const string TransactionNoPrefix = "TRX";
 
-    public Task<TransactionResponse> DepositAsync(long accountId, CashOperationRequest request, CancellationToken ct)
-        => ExecuteAsync(
+    public async Task<TransactionResponse> DepositAsync(long accountId, CashOperationRequest request, CancellationToken ct)
+    {
+        await accessGuard.EnsureCanAccessAccountAsync(accountId, ct);
+
+        return await ExecuteAsync(
             new TransactionDraft(TransactionType.Deposit, null, accountId, request.Amount, request.Description),
             async now =>
             {
@@ -32,9 +37,13 @@ public sealed class TransactionService(
                 }
             },
             ct);
+    }
 
-    public Task<TransactionResponse> WithdrawAsync(long accountId, CashOperationRequest request, CancellationToken ct)
-        => ExecuteAsync(
+    public async Task<TransactionResponse> WithdrawAsync(long accountId, CashOperationRequest request, CancellationToken ct)
+    {
+        await accessGuard.EnsureCanAccessAccountAsync(accountId, ct);
+
+        return await ExecuteAsync(
             new TransactionDraft(TransactionType.Withdraw, accountId, null, request.Amount, request.Description),
             async now =>
             {
@@ -44,15 +53,19 @@ public sealed class TransactionService(
                 }
             },
             ct);
+    }
 
-    public Task<TransactionResponse> TransferAsync(TransferRequest request, CancellationToken ct)
+    public async Task<TransactionResponse> TransferAsync(TransferRequest request, CancellationToken ct)
     {
         if (request.SourceAccountId == request.TargetAccountId)
         {
             throw new BusinessRuleException(ErrorCodes.SameAccountTransfer, "Source and target accounts must be different.");
         }
 
-        return ExecuteAsync(
+        // Customers can only send money from their own account; any active account can receive it.
+        await accessGuard.EnsureCanAccessAccountAsync(request.SourceAccountId, ct);
+
+        return await ExecuteAsync(
             new TransactionDraft(TransactionType.Transfer, request.SourceAccountId, request.TargetAccountId, request.Amount, request.Description),
             async now =>
             {
@@ -80,6 +93,7 @@ public sealed class TransactionService(
         var transaction = await transactionRepository.GetByIdAsync(id, ct)
             ?? throw new NotFoundException(ErrorCodes.TransactionNotFound, $"Transaction {id} was not found.");
 
+        await accessGuard.EnsureCanAccessTransactionAsync(transaction, ct);
         return transaction.Adapt<TransactionResponse>();
     }
 
@@ -88,6 +102,7 @@ public sealed class TransactionService(
         TransactionHistoryQuery query,
         CancellationToken ct)
     {
+        await accessGuard.EnsureCanAccessAccountAsync(accountId, ct);
         if (!await accountRepository.ExistsAsync(accountId, ct))
         {
             throw new NotFoundException(ErrorCodes.AccountNotFound, $"Account {accountId} was not found.");

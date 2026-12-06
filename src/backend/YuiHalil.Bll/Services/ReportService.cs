@@ -1,5 +1,6 @@
 using System.Data;
 using YuiHalil.Bll.Reports;
+using YuiHalil.Bll.Security;
 using YuiHalil.Bll.Services.Interfaces;
 using YuiHalil.Dal.Repositories.Interfaces;
 using YuiHalil.Dto.Reports;
@@ -14,6 +15,7 @@ namespace YuiHalil.Bll.Services;
 public sealed class ReportService(
     IReportRepository reportRepository,
     IAccountRepository accountRepository,
+    IAccessGuard accessGuard,
     IUnitOfWork unitOfWork) : IReportService
 {
     private const int DefaultRangeInDays = 30;
@@ -81,6 +83,7 @@ public sealed class ReportService(
 
     public async Task<AccountStatementResponse> GetAccountStatementAsync(long accountId, DateRangeQuery query, CancellationToken ct)
     {
+        await accessGuard.EnsureCanAccessAccountAsync(accountId, ct);
         var (from, to) = ResolveRange(query);
 
         // The current balance and the movement totals must come from the same snapshot; otherwise a

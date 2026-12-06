@@ -1,4 +1,5 @@
 using Mapster;
+using YuiHalil.Bll.Security;
 using YuiHalil.Bll.Services.Interfaces;
 using YuiHalil.Dal.Repositories.Interfaces;
 using YuiHalil.Dto.Accounts;
@@ -12,12 +13,14 @@ namespace YuiHalil.Bll.Services;
 public sealed class AccountService(
     IAccountRepository accountRepository,
     ICustomerRepository customerRepository,
+    IAccessGuard accessGuard,
     IUnitOfWork unitOfWork) : IAccountService
 {
     private const string AccountNoPrefix = "YH";
 
     public async Task<AccountResponse> CreateAsync(CreateAccountRequest request, CancellationToken ct)
     {
+        accessGuard.EnsureCanAccessCustomer(request.CustomerId);
         await EnsureCustomerExistsAsync(request.CustomerId, ct);
 
         var currency = string.IsNullOrWhiteSpace(request.Currency)
@@ -48,12 +51,14 @@ public sealed class AccountService(
 
     public async Task<AccountResponse> GetByIdAsync(long id, CancellationToken ct)
     {
+        await accessGuard.EnsureCanAccessAccountAsync(id, ct);
         var account = await GetAccountOrThrowAsync(id, ct);
         return account.Adapt<AccountResponse>();
     }
 
     public async Task<IReadOnlyList<AccountResponse>> GetByCustomerIdAsync(long customerId, CancellationToken ct)
     {
+        accessGuard.EnsureCanAccessCustomer(customerId);
         await EnsureCustomerExistsAsync(customerId, ct);
 
         var accounts = await accountRepository.GetByCustomerIdAsync(customerId, ct);

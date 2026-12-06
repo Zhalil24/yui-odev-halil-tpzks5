@@ -11,6 +11,12 @@ public sealed class AccountRepository(AppDbContext context) : Repository<Account
     public Task<bool> ExistsAsync(long id, CancellationToken ct)
         => Context.Accounts.AnyAsync(x => x.Id == id, ct);
 
+    public Task<long?> GetCustomerIdAsync(long accountId, CancellationToken ct)
+        => Context.Accounts
+            .Where(x => x.Id == accountId)
+            .Select(x => (long?)x.CustomerId)
+            .FirstOrDefaultAsync(ct);
+
     public async Task<IReadOnlyList<Account>> GetByCustomerIdAsync(long customerId, CancellationToken ct)
         => await Context.Accounts
             .AsNoTracking()

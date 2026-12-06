@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YuiHalil.Bll.Services.Interfaces;
 using YuiHalil.Dto.Reports;
 using YuiHalil.Model.Queries;
+using YuiHalil.Model.Security;
 
 namespace YuiHalil.Api.Controllers;
 
@@ -11,6 +13,7 @@ namespace YuiHalil.Api.Controllers;
 public sealed class ReportsController(IReportService reportService) : ControllerBase
 {
     /// <summary>Total inflow/outflow and success/failure statistics. Default range: last 30 days.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpGet("summary")]
     [ProducesResponseType<TransactionSummaryResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -18,6 +21,7 @@ public sealed class ReportsController(IReportService reportService) : Controller
         => Ok(await reportService.GetSummaryAsync(query, ct));
 
     /// <summary>Daily, weekly or monthly transaction report. Periods without transactions are included as zero.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpGet("periodic")]
     [ProducesResponseType<IReadOnlyList<PeriodicReportItemResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

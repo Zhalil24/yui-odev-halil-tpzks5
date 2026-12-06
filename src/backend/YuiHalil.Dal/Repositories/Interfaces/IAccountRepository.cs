@@ -5,6 +5,10 @@ namespace YuiHalil.Dal.Repositories.Interfaces;
 public interface IAccountRepository : IRepository<Account>
 {
     Task<bool> ExistsAsync(long id, CancellationToken ct);
+
+    /// <summary>Owner of the account, or null when the account does not exist.</summary>
+    Task<long?> GetCustomerIdAsync(long accountId, CancellationToken ct);
+
     Task<IReadOnlyList<Account>> GetByCustomerIdAsync(long customerId, CancellationToken ct);
     Task<long> GetNextAccountSequenceAsync(CancellationToken ct);
 
