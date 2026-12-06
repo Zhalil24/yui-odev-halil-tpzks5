@@ -13,4 +13,5 @@ public static class ErrorCodes
     public const string InsufficientBalance = "INSUFFICIENT_BALANCE";
     public const string SameAccountTransfer = "SAME_ACCOUNT_TRANSFER";
     public const string CurrencyMismatch = "CURRENCY_MISMATCH";
+    public const string ConcurrentUpdate = "CONCURRENT_UPDATE";
 }

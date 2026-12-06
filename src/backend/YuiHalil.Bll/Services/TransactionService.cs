@@ -1,0 +1,149 @@
+using Mapster;
+using Microsoft.Extensions.Logging;
+using YuiHalil.Bll.Rules;
+using YuiHalil.Bll.Services.Interfaces;
+using YuiHalil.Dal.Repositories.Interfaces;
+using YuiHalil.Dto.Transactions;
+using YuiHalil.Entity.Entities;
+using YuiHalil.Entity.Enums;
+using YuiHalil.Model.Exceptions;
+
+namespace YuiHalil.Bll.Services;
+
+public sealed class TransactionService(
+    IAccountRepository accountRepository,
+    ITransactionRepository transactionRepository,
+    IUnitOfWork unitOfWork,
+    ILogger<TransactionService> logger) : ITransactionService
+{
+    private const string TransactionNoPrefix = "TRX";
+
+    public Task<TransactionResponse> DepositAsync(long accountId, CashOperationRequest request, CancellationToken ct)
+        => ExecuteAsync(
+            new TransactionDraft(TransactionType.Deposit, null, accountId, request.Amount, request.Description),
+            async now =>
+            {
+                if (!await accountRepository.TryCreditAsync(accountId, request.Amount, now, ct))
+                {
+                    await ThrowAccountUnavailableAsync(accountId, request.Amount, requiresBalance: false, ct);
+                }
+            },
+            ct);
+
+    public Task<TransactionResponse> WithdrawAsync(long accountId, CashOperationRequest request, CancellationToken ct)
+        => ExecuteAsync(
+            new TransactionDraft(TransactionType.Withdraw, accountId, null, request.Amount, request.Description),
+            async now =>
+            {
+                if (!await accountRepository.TryDebitAsync(accountId, request.Amount, now, ct))
+                {
+                    await ThrowAccountUnavailableAsync(accountId, request.Amount, requiresBalance: true, ct);
+                }
+            },
+            ct);
+
+    public async Task<TransactionResponse> GetByIdAsync(long id, CancellationToken ct)
+    {
+        var transaction = await transactionRepository.GetByIdAsync(id, ct)
+            ?? throw new NotFoundException(ErrorCodes.TransactionNotFound, $"Transaction {id} was not found.");
+
+        return transaction.Adapt<TransactionResponse>();
+    }
+
+    /// <summary>
+    /// Shared flow of every money movement: the balance change and the transaction record are
+    /// committed atomically. When a business rule fails, the database transaction is rolled back
+    /// and the attempt is stored separately as a failed transaction (for statistics and auditing).
+    /// </summary>
+    private async Task<TransactionResponse> ExecuteAsync(
+        TransactionDraft draft,
+        Func<DateTime, Task> moveMoney,
+        CancellationToken ct)
+    {
+        try
+        {
+            var transaction = await unitOfWork.ExecuteInTransactionAsync(async () =>
+            {
+                var now = DateTime.UtcNow;
+                await moveMoney(now);
+
+                var completed = await CreateTransactionAsync(draft, TransactionStatus.Completed, null, now, ct);
+                completed.CompletedAt = now;
+                await transactionRepository.AddAsync(completed, ct);
+                return completed;
+            }, ct);
+
+            logger.LogInformation(
+                "{Type} {TransactionNo} completed for {Amount}",
+                transaction.Type, transaction.TransactionNo, transaction.Amount);
+
+            return transaction.Adapt<TransactionResponse>();
+        }
+        catch (BusinessRuleException ex)
+        {
+            await RecordFailedAsync(draft, ex.ErrorCode, ct);
+            throw;
+        }
+    }
+
+    private async Task RecordFailedAsync(TransactionDraft draft, string failureReason, CancellationToken ct)
+    {
+        try
+        {
+            var failed = await CreateTransactionAsync(draft, TransactionStatus.Failed, failureReason, DateTime.UtcNow, ct);
+            await transactionRepository.AddAsync(failed, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Never hide the original business error because the audit record could not be written.
+            logger.LogError(ex, "Failed {Type} transaction could not be recorded ({Reason})", draft.Type, failureReason);
+        }
+    }
+
+    private async Task<Transaction> CreateTransactionAsync(
+        TransactionDraft draft,
+        TransactionStatus status,
+        string? failureReason,
+        DateTime now,
+        CancellationToken ct)
+    {
+        var sequence = await transactionRepository.GetNextTransactionSequenceAsync(ct);
+
+        return new Transaction
+        {
+            TransactionNo = $"{TransactionNoPrefix}{now:yyyyMMdd}{sequence:D10}",
+            Type = draft.Type,
+            Status = status,
+            SourceAccountId = draft.SourceAccountId,
+            TargetAccountId = draft.TargetAccountId,
+            Amount = draft.Amount,
+            Description = draft.Description?.Trim(),
+            FailureReason = failureReason,
+            CreatedAt = now
+        };
+    }
+
+    // Called after a conditional UPDATE matched no row: find out why and throw the matching error.
+    private async Task ThrowAccountUnavailableAsync(long accountId, decimal amount, bool requiresBalance, CancellationToken ct)
+    {
+        var account = await accountRepository.GetByIdAsync(accountId, ct)
+            ?? throw new NotFoundException(ErrorCodes.AccountNotFound, $"Account {accountId} was not found.");
+
+        AccountRules.EnsureActive(account);
+        if (requiresBalance)
+        {
+            AccountRules.EnsureSufficientBalance(account, amount);
+        }
+
+        // The account changed between the UPDATE and this read (e.g. re-activated); ask the client to retry.
+        throw new ConflictException(ErrorCodes.ConcurrentUpdate, $"Account {accountId} was modified concurrently, please retry.");
+    }
+
+    private sealed record TransactionDraft(
+        TransactionType Type,
+        long? SourceAccountId,
+        long? TargetAccountId,
+        decimal Amount,
+        string? Description);
+}
