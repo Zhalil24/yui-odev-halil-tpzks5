@@ -1,5 +1,7 @@
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using YuiHalil.Bll;
 using YuiHalil.Dal;
 using YuiHalil.Dal.Context;
 using YuiHalil.Dal.Repositories.Interfaces;
@@ -20,6 +22,8 @@ public static class DependencyInjection
 
     public static IServiceCollection AddBll(this IServiceCollection services)
     {
+        TypeAdapterConfig.GlobalSettings.Scan(typeof(BllAssemblyMarker).Assembly);
+
         return services;
     }
 }
