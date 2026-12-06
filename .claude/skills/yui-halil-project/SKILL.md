@@ -652,20 +652,29 @@ CREATE TABLE customers (
 - Halil'in makinesinde şu an .NET 9 SDK var; .NET 10 SDK kurulmalı (`winget install Microsoft.DotNet.SDK.10`).
 
 ## 12. Yol haritası (ilerledikçe işaretle)
-- [ ] 1. Repo iskeleti: solution + 8 proje + test projesi, referanslar, .gitignore, .editorconfig, README taslağı, docker-compose (postgres + flyway)
-- [ ] 2. Flyway SQL migration'ları (customers, accounts, transactions, sequence'ler, index'ler, trigger)
-- [ ] 3. Entity'ler, DbContext, configuration'lar, Repository + UnitOfWork
-- [ ] 4. Api altyapısı: exception handler, ProblemDetails, ValidationFilter, OpenAPI + Scalar
-- [ ] 5. Müşteri API'leri (oluştur, güncelle, listele, detay)
-- [ ] 6. Hesap API'leri (oluştur, detay/bakiye, müşterinin hesapları, aktif/pasif)
-- [ ] 7. Para yatırma ve çekme
-- [ ] 8. Transfer (kilitleme) + concurrency integration testi
-- [ ] 9. İşlem geçmişi: filtreler, sayfalama, sıralama, detay
-- [ ] 10. Raporlama
-- [ ] 11. JWT yetkilendirme
-- [ ] 12. Dockerfile'lar + tam docker-compose (api, web)
-- [ ] 13. Frontend (birkaç commit)
-- [ ] 14. README + mimari doküman + API dokümanı son hali
+- [x] 1. Repo iskeleti: slnx + 8 proje + test projesi, merkezi paket sürümleri, .gitignore, .editorconfig
+- [x] 2. Flyway SQL migration'ları (V1 customers, V2 accounts, V3 transactions, V4 append-only trigger'lar, V5 users)
+- [x] 3. Entity'ler, DbContext (snake_case eşleme), Repository + UnitOfWork
+- [x] 4. Api altyapısı: GlobalExceptionHandler, ProblemDetails, ValidationFilter, OpenAPI + Scalar, health
+- [x] 5. Müşteri API'leri
+- [x] 6. Hesap API'leri
+- [x] 7. Para yatırma ve çekme (atomik koşullu UPDATE, Failed kaydı)
+- [x] 8. Transfer (ID sıralı FOR UPDATE) + concurrency integration testleri
+- [x] 9. İşlem geçmişi: filtreler, sayfalama, sıralama, detay
+- [x] 10. Raporlama (özet, dönemsel, hesap ekstresi — REPEATABLE READ)
+- [x] 11. JWT yetkilendirme (Admin/Customer, IAccessGuard, login rate limit, admin bootstrap)
+- [x] 12. API Dockerfile + docker-compose (postgres → flyway → api)
+- [ ] 13. Frontend (React + TS + MUI) — web servisi compose'a eklenecek
+- [x] 14. README + docs/ARCHITECTURE.md + docs/API.md + .http örnekleri
+- [ ] 15. Halil'in Windows'ta `dotnet build` / `dotnet test` / `docker compose up --build` doğrulaması ve düzeltmeler
+      (backend, .NET SDK olmayan ortamda derlenmeden yazıldı; SQL migration'lar PostgreSQL 16'da doğrulandı)
+
+### Uygulanan ek kararlar
+- Sorgu/filtre modelleri (`CustomerListQuery`, `TransactionHistoryQuery`, `DateRangeQuery`) Model'de; Api `[FromQuery]` ile doğrudan kullanır.
+- Rapor satırları (`TypeStatusAggregate`, `PeriodAggregate`, `AccountMovementTotals`) Model'de; Dal döner, Bll DTO'ya çevirir.
+- `ICurrentUser` ve `ITokenService` Bll'de arayüz, Api'de implementasyon (bağımlılığın tersine çevrilmesi).
+- Para yatırma/çekme/transfer tek şablon metot üzerinden: `TransactionService.ExecuteAsync`.
+- Test: unit (NSubstitute) + integration (Testcontainers, `db/sql` dosyaları sırayla uygulanır).
 
 ## 13. Ödev kontrol listesi (teslimden önce hepsi tamam olmalı)
 - [ ] Müşteri oluşturma/güncelleme/listeleme
