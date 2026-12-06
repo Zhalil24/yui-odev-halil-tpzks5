@@ -7,6 +7,7 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 import { CustomersPage } from '../pages/customers/CustomersPage';
 import { CustomerDetailPage } from '../pages/customers/CustomerDetailPage';
 import { AccountDetailPage } from '../pages/accounts/AccountDetailPage';
+import { ReportsPage } from '../pages/reports/ReportsPage';
 
 export function AppRoutes() {
   return (
@@ -21,6 +22,7 @@ export function AppRoutes() {
 
           <Route element={<ProtectedRoute requireAdmin />}>
             <Route path="customers" element={<CustomersPage />} />
+            <Route path="reports" element={<ReportsPage />} />
           </Route>
         </Route>
       </Route>
