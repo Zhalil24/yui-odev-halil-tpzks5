@@ -1,11 +1,13 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
+import customersReducer from './slices/customersSlice';
 import notificationReducer from './slices/notificationSlice';
 import { sessionListener } from './sessionListener';
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
+    customers: customersReducer,
     notification: notificationReducer,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware().prepend(sessionListener.middleware),
