@@ -12,6 +12,7 @@ transfer yapabildiği; eşzamanlı kullanıma dayanıklı bir finansal işlem AP
 | Veritabanı | PostgreSQL 17 |
 | Migration | Flyway (düz SQL, `db/sql`) |
 | Validasyon / Mapping | FluentValidation, Mapster |
+| PDF | QuestPDF (işlem dekontu, Community lisans) |
 | Güvenlik | JWT (Admin / Customer rolleri), PBKDF2 şifre hash, login rate limit |
 | Dokümantasyon | OpenAPI + Scalar UI |
 | Test | xUnit, NSubstitute, Testcontainers (gerçek PostgreSQL), WebApplicationFactory |

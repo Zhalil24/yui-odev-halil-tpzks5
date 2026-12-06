@@ -16,7 +16,7 @@ public sealed class TransactionConfiguration : IEntityTypeConfiguration<Transact
         builder.Property(x => x.Description).HasMaxLength(250);
         builder.Property(x => x.FailureReason).HasMaxLength(100);
 
-        builder.HasOne<Account>().WithMany().HasForeignKey(x => x.SourceAccountId);
-        builder.HasOne<Account>().WithMany().HasForeignKey(x => x.TargetAccountId);
+        builder.HasOne(x => x.SourceAccount).WithMany().HasForeignKey(x => x.SourceAccountId);
+        builder.HasOne(x => x.TargetAccount).WithMany().HasForeignKey(x => x.TargetAccountId);
     }
 }

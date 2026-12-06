@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Mapster" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" />
+    <PackageReference Include="QuestPDF" />
   </ItemGroup>
 
   <ItemGroup>

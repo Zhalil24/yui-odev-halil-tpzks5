@@ -10,6 +10,7 @@ public static class ErrorCodes
     public const string UnsupportedCurrency = "UNSUPPORTED_CURRENCY";
 
     public const string TransactionNotFound = "TRANSACTION_NOT_FOUND";
+    public const string ReceiptNotAvailable = "RECEIPT_NOT_AVAILABLE";
     public const string InsufficientBalance = "INSUFFICIENT_BALANCE";
     public const string SameAccountTransfer = "SAME_ACCOUNT_TRANSFER";
     public const string CurrencyMismatch = "CURRENCY_MISMATCH";

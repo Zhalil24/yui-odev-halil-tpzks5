@@ -2,6 +2,7 @@ using Mapster;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using QuestPDF.Infrastructure;
 using YuiHalil.Bll;
 using YuiHalil.Bll.Security;
 using YuiHalil.Bll.Services;
@@ -36,6 +37,9 @@ public static class DependencyInjection
     {
         TypeAdapterConfig.GlobalSettings.Scan(typeof(BllAssemblyMarker).Assembly);
 
+        // QuestPDF is free under the Community license for individuals and small organizations.
+        QuestPDF.Settings.License = LicenseType.Community;
+
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<IAccessGuard, AccessGuard>();
 
@@ -44,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ITransactionService, TransactionService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IReceiptService, ReceiptService>();
 
         return services;
     }

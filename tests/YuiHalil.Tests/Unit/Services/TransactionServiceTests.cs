@@ -22,6 +22,8 @@ public sealed class TransactionServiceTests
     public TransactionServiceTests()
     {
         _transactionRepository.GetNextTransactionSequenceAsync(Arg.Any<CancellationToken>()).Returns(1L);
+        _accountRepository.GetIdByAccountNoAsync("YH0000000001", Arg.Any<CancellationToken>()).Returns(1L);
+        _accountRepository.GetIdByAccountNoAsync("YH0000000002", Arg.Any<CancellationToken>()).Returns(2L);
 
         // Run the delegate directly: the unit under test is the business flow, not the database transaction.
         _unitOfWork
@@ -39,7 +41,7 @@ public sealed class TransactionServiceTests
     [Fact]
     public async Task TransferAsync_SameSourceAndTarget_ThrowsWithoutRecordingTransaction()
     {
-        var request = new TransferRequest(1, 1, 10m, null);
+        var request = new TransferRequest(1, "YH0000000001", 10m, null);
 
         var exception = await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.TransferAsync(request, CancellationToken.None));
 
@@ -55,7 +57,7 @@ public sealed class TransactionServiceTests
         _accountRepository.GetForUpdateAsync(Arg.Any<IReadOnlyCollection<long>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Account> { source, target });
 
-        var result = await _sut.TransferAsync(new TransferRequest(1, 2, 40m, "rent"), CancellationToken.None);
+        var result = await _sut.TransferAsync(new TransferRequest(1, "yh0000000002", 40m, "rent"), CancellationToken.None);
 
         Assert.Equal(60m, source.Balance);
         Assert.Equal(45m, target.Balance);
@@ -73,7 +75,7 @@ public sealed class TransactionServiceTests
             .Returns(new List<Account> { source, target });
 
         var exception = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => _sut.TransferAsync(new TransferRequest(1, 2, 40m, null), CancellationToken.None));
+            () => _sut.TransferAsync(new TransferRequest(1, "YH0000000002", 40m, null), CancellationToken.None));
 
         Assert.Equal(ErrorCodes.InsufficientBalance, exception.ErrorCode);
         Assert.Equal(10m, source.Balance);
@@ -92,20 +94,17 @@ public sealed class TransactionServiceTests
             .Returns(new List<Account> { source, target });
 
         var exception = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => _sut.TransferAsync(new TransferRequest(1, 2, 40m, null), CancellationToken.None));
+            () => _sut.TransferAsync(new TransferRequest(1, "YH0000000002", 40m, null), CancellationToken.None));
 
         Assert.Equal(ErrorCodes.AccountInactive, exception.ErrorCode);
         Assert.Equal(100m, source.Balance);
     }
 
     [Fact]
-    public async Task TransferAsync_TargetAccountMissing_ThrowsNotFoundWithoutFailedRecord()
+    public async Task TransferAsync_UnknownTargetAccountNo_ThrowsNotFoundWithoutFailedRecord()
     {
-        _accountRepository.GetForUpdateAsync(Arg.Any<IReadOnlyCollection<long>>(), Arg.Any<CancellationToken>())
-            .Returns(new List<Account> { CreateAccount(1, balance: 100m) });
-
         var exception = await Assert.ThrowsAsync<NotFoundException>(
-            () => _sut.TransferAsync(new TransferRequest(1, 99, 40m, null), CancellationToken.None));
+            () => _sut.TransferAsync(new TransferRequest(1, "YH0000000099", 40m, null), CancellationToken.None));
 
         Assert.Equal(ErrorCodes.AccountNotFound, exception.ErrorCode);
         await _transactionRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);

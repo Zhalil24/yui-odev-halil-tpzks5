@@ -1,7 +1,6 @@
 using NSubstitute;
 using YuiHalil.Bll.Security;
 using YuiHalil.Dal.Repositories.Interfaces;
-using YuiHalil.Entity.Entities;
 using YuiHalil.Model.Exceptions;
 
 namespace YuiHalil.Tests.Unit.Security;
@@ -59,8 +58,7 @@ public sealed class AccessGuardTests
         _accountRepository.GetCustomerIdAsync(1, Arg.Any<CancellationToken>()).Returns(3L);
         _accountRepository.GetCustomerIdAsync(2, Arg.Any<CancellationToken>()).Returns(7L);
 
-        var transaction = new Transaction { SourceAccountId = 1, TargetAccountId = 2 };
-        var exception = await Record.ExceptionAsync(() => _sut.EnsureCanAccessTransactionAsync(transaction, CancellationToken.None));
+        var exception = await Record.ExceptionAsync(() => _sut.EnsureCanAccessTransactionAsync(1, 2, CancellationToken.None));
 
         Assert.Null(exception);
     }

@@ -36,7 +36,7 @@ POST {{baseUrl}}/api/transfers
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "sourceAccountId": 1, "targetAccountId": 2, "amount": 150.75, "description": "Rent" }
+{ "sourceAccountId": 1, "targetAccountNo": "YH0000000002", "amount": 150.75, "description": "Rent" }
 
 ### History (filtered, sorted, paged)
 GET {{baseUrl}}/api/accounts/1/transactions?type=Transfer&minAmount=100&sortBy=Amount&sortDirection=Desc&page=1&pageSize=20
@@ -48,4 +48,12 @@ Authorization: Bearer {{token}}
 
 ### Account statement
 GET {{baseUrl}}/api/reports/accounts/1/statement?from=2026-12-01&to=2027-01-01
+Authorization: Bearer {{token}}
+
+### Transaction detail (sender and receiver)
+GET {{baseUrl}}/api/transactions/1
+Authorization: Bearer {{token}}
+
+### Receipt (PDF)
+GET {{baseUrl}}/api/transactions/1/receipt
 Authorization: Bearer {{token}}

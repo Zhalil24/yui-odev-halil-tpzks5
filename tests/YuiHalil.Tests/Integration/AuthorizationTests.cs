@@ -44,7 +44,7 @@ public sealed class AuthorizationTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, (await ownerClient.GetAsync($"/api/accounts/{otherAccount.Id}")).StatusCode);
 
         var transferFromOther = await ownerClient.PostAsJsonAsync(
-            "/api/transfers", new TransferRequest(otherAccount.Id, ownAccount.Id, 1m, null), JsonOptions);
+            "/api/transfers", new TransferRequest(otherAccount.Id, ownAccount.AccountNo, 1m, null), JsonOptions);
         Assert.Equal(HttpStatusCode.Forbidden, transferFromOther.StatusCode);
     }
 

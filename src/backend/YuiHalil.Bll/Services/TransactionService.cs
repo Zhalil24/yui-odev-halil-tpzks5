@@ -10,6 +10,7 @@ using YuiHalil.Entity.Enums;
 using YuiHalil.Model.Exceptions;
 using YuiHalil.Model.Paging;
 using YuiHalil.Model.Queries;
+using YuiHalil.Model.Transactions;
 using YuiHalil.Utility.Dates;
 
 namespace YuiHalil.Bll.Services;
@@ -57,23 +58,28 @@ public sealed class TransactionService(
 
     public async Task<TransactionResponse> TransferAsync(TransferRequest request, CancellationToken ct)
     {
-        if (request.SourceAccountId == request.TargetAccountId)
+        // Customers can only send money from their own account; any active account can receive it.
+        await accessGuard.EnsureCanAccessAccountAsync(request.SourceAccountId, ct);
+
+        // The receiver is identified by its account number (like an IBAN), not by the internal id.
+        var targetAccountNo = request.TargetAccountNo.Trim().ToUpperInvariant();
+        var targetAccountId = await accountRepository.GetIdByAccountNoAsync(targetAccountNo, ct)
+            ?? throw new NotFoundException(ErrorCodes.AccountNotFound, $"Account {targetAccountNo} was not found.");
+
+        if (targetAccountId == request.SourceAccountId)
         {
             throw new BusinessRuleException(ErrorCodes.SameAccountTransfer, "Source and target accounts must be different.");
         }
 
-        // Customers can only send money from their own account; any active account can receive it.
-        await accessGuard.EnsureCanAccessAccountAsync(request.SourceAccountId, ct);
-
         return await ExecuteAsync(
-            new TransactionDraft(TransactionType.Transfer, request.SourceAccountId, request.TargetAccountId, request.Amount, request.Description),
+            new TransactionDraft(TransactionType.Transfer, request.SourceAccountId, targetAccountId, request.Amount, request.Description),
             async now =>
             {
                 // Both rows stay locked until commit, so the balance check below cannot be invalidated
                 // by a concurrent withdraw or transfer on the same accounts.
-                var accounts = await accountRepository.GetForUpdateAsync([request.SourceAccountId, request.TargetAccountId], ct);
+                var accounts = await accountRepository.GetForUpdateAsync([request.SourceAccountId, targetAccountId], ct);
                 var source = FindAccountOrThrow(accounts, request.SourceAccountId);
-                var target = FindAccountOrThrow(accounts, request.TargetAccountId);
+                var target = FindAccountOrThrow(accounts, targetAccountId);
 
                 AccountRules.EnsureActive(source);
                 AccountRules.EnsureActive(target);
@@ -88,13 +94,13 @@ public sealed class TransactionService(
             ct);
     }
 
-    public async Task<TransactionResponse> GetByIdAsync(long id, CancellationToken ct)
+    public async Task<TransactionDetailResponse> GetByIdAsync(long id, CancellationToken ct)
     {
-        var transaction = await transactionRepository.GetByIdAsync(id, ct)
+        var transaction = await transactionRepository.GetViewAsync(id, ct)
             ?? throw new NotFoundException(ErrorCodes.TransactionNotFound, $"Transaction {id} was not found.");
 
-        await accessGuard.EnsureCanAccessTransactionAsync(transaction, ct);
-        return transaction.Adapt<TransactionResponse>();
+        await accessGuard.EnsureCanAccessTransactionAsync(transaction.SourceAccountId, transaction.TargetAccountId, ct);
+        return ToDetail(transaction);
     }
 
     public async Task<PagedResult<AccountTransactionResponse>> GetAccountHistoryAsync(
@@ -193,7 +199,7 @@ public sealed class TransactionService(
     }
 
     // Manual mapping: direction and counterparty depend on which account the history belongs to.
-    private static AccountTransactionResponse ToAccountTransaction(Transaction transaction, long accountId)
+    private static AccountTransactionResponse ToAccountTransaction(TransactionView transaction, long accountId)
     {
         var isOutgoing = transaction.SourceAccountId == accountId;
 
@@ -204,12 +210,32 @@ public sealed class TransactionService(
             transaction.Status,
             isOutgoing ? TransactionDirection.Out : TransactionDirection.In,
             isOutgoing ? transaction.TargetAccountId : transaction.SourceAccountId,
+            isOutgoing ? transaction.TargetAccountNo : transaction.SourceAccountNo,
+            isOutgoing ? transaction.TargetCustomerName : transaction.SourceCustomerName,
             transaction.Amount,
             transaction.Description,
             transaction.FailureReason,
             transaction.CreatedAt,
             transaction.CompletedAt);
     }
+
+    internal static TransactionDetailResponse ToDetail(TransactionView transaction)
+        => new(
+            transaction.Id,
+            transaction.TransactionNo,
+            transaction.Type,
+            transaction.Status,
+            transaction.Amount,
+            transaction.Currency,
+            transaction.Description,
+            transaction.FailureReason,
+            transaction.CreatedAt,
+            transaction.CompletedAt,
+            ToParty(transaction.SourceAccountId, transaction.SourceAccountNo, transaction.SourceCustomerName),
+            ToParty(transaction.TargetAccountId, transaction.TargetAccountNo, transaction.TargetCustomerName));
+
+    private static TransactionPartyResponse? ToParty(long? accountId, string? accountNo, string? customerName)
+        => accountId is null ? null : new TransactionPartyResponse(accountId.Value, accountNo ?? string.Empty, customerName ?? string.Empty);
 
     private static Account FindAccountOrThrow(IReadOnlyList<Account> accounts, long accountId)
         => accounts.FirstOrDefault(x => x.Id == accountId)

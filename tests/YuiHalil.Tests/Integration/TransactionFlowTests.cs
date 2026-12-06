@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using YuiHalil.Dto.Transactions;
 using YuiHalil.Entity.Enums;
 using YuiHalil.Model.Exceptions;
@@ -27,7 +28,7 @@ public sealed class TransactionFlowTests(ApiFixture fixture)
         await ReadAsync<TransactionResponse>(withdraw, HttpStatusCode.Created);
 
         var transfer = await admin.PostAsJsonAsync(
-            "/api/transfers", new TransferRequest(source.Id, target.Id, 79.50m, "Rent"), JsonOptions);
+            "/api/transfers", new TransferRequest(source.Id, target.AccountNo, 79.50m, "Rent"), JsonOptions);
         var transferResult = await ReadAsync<TransactionResponse>(transfer, HttpStatusCode.Created);
 
         Assert.Equal(TransactionStatus.Completed, transferResult.Status);
@@ -41,6 +42,29 @@ public sealed class TransactionFlowTests(ApiFixture fixture)
         Assert.Equal(TransactionType.Transfer, history.Items[0].Type);
         Assert.Equal(TransactionDirection.Out, history.Items[0].Direction);
         Assert.Equal(target.Id, history.Items[0].CounterpartyAccountId);
+        Assert.Equal(target.AccountNo, history.Items[0].CounterpartyAccountNo);
+        Assert.Equal("Test Customer", history.Items[0].CounterpartyName);
+
+        var detail = await ReadAsync<TransactionDetailResponse>(
+            await admin.GetAsync($"/api/transactions/{transferResult.Id}"), HttpStatusCode.OK);
+        Assert.Equal(source.AccountNo, detail.Source!.AccountNo);
+        Assert.Equal(target.AccountNo, detail.Target!.AccountNo);
+    }
+
+    [Fact]
+    public async Task Receipt_CompletedTransaction_ReturnsPdf()
+    {
+        var admin = await fixture.Api.CreateAdminClientAsync();
+        var customer = await CreateCustomerAsync(admin);
+        var account = await CreateAccountAsync(admin, customer.Id);
+        var deposit = await DepositAsync(admin, account.Id, 250m);
+
+        var response = await admin.GetAsync($"/api/transactions/{deposit.Id}/receipt");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
+        var content = await response.Content.ReadAsByteArrayAsync();
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(content, 0, 4));
     }
 
     [Fact]
@@ -63,6 +87,11 @@ public sealed class TransactionFlowTests(ApiFixture fixture)
 
         var item = Assert.Single(failed.Items);
         Assert.Equal(ErrorCodes.InsufficientBalance, item.FailureReason);
+
+        // No receipt for a failed transaction.
+        var receipt = await admin.GetAsync($"/api/transactions/{item.Id}/receipt");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, receipt.StatusCode);
+        Assert.Equal(ErrorCodes.ReceiptNotAvailable, await ReadErrorCodeAsync(receipt));
     }
 
     [Fact]
@@ -92,7 +121,7 @@ public sealed class TransactionFlowTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.OK, deactivate.StatusCode);
 
         var response = await admin.PostAsJsonAsync(
-            "/api/transfers", new TransferRequest(source.Id, target.Id, 10m, null), JsonOptions);
+            "/api/transfers", new TransferRequest(source.Id, target.AccountNo, 10m, null), JsonOptions);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Equal(ErrorCodes.AccountInactive, await ReadErrorCodeAsync(response));

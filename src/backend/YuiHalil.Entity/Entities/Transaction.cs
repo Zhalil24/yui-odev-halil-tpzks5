@@ -17,4 +17,7 @@ public class Transaction : BaseEntity
     public string? Description { get; set; }
     public string? FailureReason { get; set; }
     public DateTime? CompletedAt { get; set; }
+
+    public Account? SourceAccount { get; set; }
+    public Account? TargetAccount { get; set; }
 }

@@ -25,8 +25,9 @@ Canlı ve güncel doküman: `/scalar` (OpenAPI: `/openapi/v1.json`). Enum'lar JS
 | GET | `/api/accounts/{id}/transactions` | Admin / sahibi | İşlem geçmişi (filtre, sıralama, sayfalama) |
 | POST | `/api/accounts/{id}/deposits` | Admin / sahibi | Para yatırma |
 | POST | `/api/accounts/{id}/withdrawals` | Admin / sahibi | Para çekme |
-| POST | `/api/transfers` | Admin / kaynak hesabın sahibi | Hesaplar arası transfer |
-| GET | `/api/transactions/{id}` | Admin / taraf olan müşteri | İşlem detayı |
+| POST | `/api/transfers` | Admin / kaynak hesabın sahibi | Hesaplar arası transfer (alıcı **hesap numarası** ile) |
+| GET | `/api/transactions/{id}` | Admin / taraf olan müşteri | İşlem detayı: gönderen ve alıcı (hesap no + ad soyad) |
+| GET | `/api/transactions/{id}/receipt` | Admin / taraf olan müşteri | Başarılı işlemin PDF dekontu |
 | GET | `/api/reports/summary?from=&to=` | Admin | Toplam giriş/çıkış, başarılı/başarısız istatistikleri |
 | GET | `/api/reports/periodic?period=Daily\|Weekly\|Monthly&from=&to=` | Admin | Dönemsel rapor |
 | GET | `/api/reports/accounts/{id}/statement?from=&to=` | Admin / sahibi | Hesap ekstresi (açılış/kapanış bakiyesi) |
@@ -44,7 +45,8 @@ Canlı ve güncel doküman: `/scalar` (OpenAPI: `/openapi/v1.json`). Enum'lar JS
 | `page`, `pageSize` | Varsayılan 1 / 20, en fazla 100 |
 
 Yanıt: `{ items, page, pageSize, totalCount, totalPages }`. Her kayıt hesabın bakış açısıyla
-`direction` (`In` / `Out`) ve `counterpartyAccountId` içerir.
+`direction` (`In` / `Out`) ve karşı tarafı (`counterpartyAccountId`, `counterpartyAccountNo`, `counterpartyName`) içerir:
+gelen transferde gönderen, giden transferde alıcı.
 
 ## Örnekler
 
@@ -52,7 +54,7 @@ Yanıt: `{ items, page, pageSize, totalCount, totalPages }`. Her kayıt hesabın
 POST /api/transfers
 Content-Type: application/json
 
-{ "sourceAccountId": 1, "targetAccountId": 2, "amount": 150.75, "description": "Kira" }
+{ "sourceAccountId": 1, "targetAccountNo": "YH0000000002", "amount": 150.75, "description": "Kira" }
 ```
 
 ```json
@@ -93,7 +95,7 @@ Hatalar RFC 7807 `application/problem+json` formatındadır ve `errorCode` alan�
 | 403 | `ACCESS_DENIED` | Başka müşterinin kaynağı / yetkisiz rol |
 | 404 | `CUSTOMER_NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `TRANSACTION_NOT_FOUND` | Kayıt yok |
 | 409 | `EMAIL_ALREADY_EXISTS`, `CONCURRENT_UPDATE` | Çakışma |
-| 422 | `INSUFFICIENT_BALANCE`, `ACCOUNT_INACTIVE`, `SAME_ACCOUNT_TRANSFER`, `CURRENCY_MISMATCH`, `UNSUPPORTED_CURRENCY` | İş kuralı ihlali |
+| 422 | `INSUFFICIENT_BALANCE`, `ACCOUNT_INACTIVE`, `SAME_ACCOUNT_TRANSFER`, `CURRENCY_MISMATCH`, `UNSUPPORTED_CURRENCY`, `RECEIPT_NOT_AVAILABLE` | İş kuralı ihlali |
 | 429 | — | Login deneme sınırı aşıldı |
 | 500 | `INTERNAL_ERROR` | Beklenmeyen hata (detay yalnızca loglanır) |
 

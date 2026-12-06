@@ -30,8 +30,8 @@ public sealed class ConcurrencyTests(ApiFixture fixture)
         var requests = Enumerable.Range(0, transfersPerDirection)
             .SelectMany(_ => new[]
             {
-                new TransferRequest(accountA.Id, accountB.Id, amount, null),
-                new TransferRequest(accountB.Id, accountA.Id, amount, null)
+                new TransferRequest(accountA.Id, accountB.AccountNo, amount, null),
+                new TransferRequest(accountB.Id, accountA.AccountNo, amount, null)
             })
             .Select(request => admin.PostAsJsonAsync("/api/transfers", request, JsonOptions));
 
@@ -77,7 +77,7 @@ public sealed class ConcurrencyTests(ApiFixture fixture)
         await DepositAsync(admin, source.Id, 200m);
 
         var responses = await Task.WhenAll(Enumerable.Range(0, attempts).Select(_ =>
-            admin.PostAsJsonAsync("/api/transfers", new TransferRequest(source.Id, target.Id, 20m, null), JsonOptions)));
+            admin.PostAsJsonAsync("/api/transfers", new TransferRequest(source.Id, target.AccountNo, 20m, null), JsonOptions)));
 
         Assert.Equal(10, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
         Assert.Equal(0m, (await GetAccountAsync(admin, source.Id)).Balance);

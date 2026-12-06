@@ -5,6 +5,7 @@ using YuiHalil.Dal.Repositories.Interfaces;
 using YuiHalil.Entity.Entities;
 using YuiHalil.Model.Paging;
 using YuiHalil.Model.Queries;
+using YuiHalil.Model.Transactions;
 
 namespace YuiHalil.Dal.Repositories;
 
@@ -15,7 +16,10 @@ public sealed class TransactionRepository(AppDbContext context) : GenericReposit
             .SqlQuery<long>($"SELECT nextval('transaction_no_seq') AS \"Value\"")
             .SingleAsync(ct);
 
-    public Task<PagedResult<Transaction>> GetAccountHistoryAsync(long accountId, TransactionHistoryQuery query, CancellationToken ct)
+    public Task<TransactionView?> GetViewAsync(long id, CancellationToken ct)
+        => ToView(Table.AsNoTracking().Where(x => x.Id == id)).FirstOrDefaultAsync(ct);
+
+    public Task<PagedResult<TransactionView>> GetAccountHistoryAsync(long accountId, TransactionHistoryQuery query, CancellationToken ct)
     {
         // Served by the partial indexes on (source_account_id, created_at) and (target_account_id, created_at).
         var transactions = Table
@@ -52,8 +56,34 @@ public sealed class TransactionRepository(AppDbContext context) : GenericReposit
             transactions = transactions.Where(x => x.Amount <= query.MaxAmount);
         }
 
-        return ApplySorting(transactions, query).ToPagedResultAsync(query, ct);
+        return ToView(ApplySorting(transactions, query)).ToPagedResultAsync(query, ct);
     }
+
+    // Translated to LEFT JOINs on accounts and customers: one query, only the needed columns.
+    private static IQueryable<TransactionView> ToView(IQueryable<Transaction> transactions)
+        => transactions.Select(x => new TransactionView
+        {
+            Id = x.Id,
+            TransactionNo = x.TransactionNo,
+            Type = x.Type,
+            Status = x.Status,
+            Amount = x.Amount,
+            Currency = x.SourceAccount != null ? x.SourceAccount.Currency : x.TargetAccount!.Currency,
+            Description = x.Description,
+            FailureReason = x.FailureReason,
+            CreatedAt = x.CreatedAt,
+            CompletedAt = x.CompletedAt,
+            SourceAccountId = x.SourceAccountId,
+            SourceAccountNo = x.SourceAccount != null ? x.SourceAccount.AccountNo : null,
+            SourceCustomerName = x.SourceAccount != null
+                ? x.SourceAccount.Customer.FirstName + " " + x.SourceAccount.Customer.LastName
+                : null,
+            TargetAccountId = x.TargetAccountId,
+            TargetAccountNo = x.TargetAccount != null ? x.TargetAccount.AccountNo : null,
+            TargetCustomerName = x.TargetAccount != null
+                ? x.TargetAccount.Customer.FirstName + " " + x.TargetAccount.Customer.LastName
+                : null
+        });
 
     // Id is the tie breaker so that paging is stable when many rows share the same sort value.
     private static IOrderedQueryable<Transaction> ApplySorting(IQueryable<Transaction> transactions, TransactionHistoryQuery query)

@@ -1,5 +1,4 @@
 using YuiHalil.Dal.Repositories.Interfaces;
-using YuiHalil.Entity.Entities;
 using YuiHalil.Model.Exceptions;
 
 namespace YuiHalil.Bll.Security;
@@ -27,14 +26,14 @@ public sealed class AccessGuard(ICurrentUser currentUser, IAccountRepository acc
         EnsureCanAccessCustomer(ownerId);
     }
 
-    public async Task EnsureCanAccessTransactionAsync(Transaction transaction, CancellationToken ct)
+    public async Task EnsureCanAccessTransactionAsync(long? sourceAccountId, long? targetAccountId, CancellationToken ct)
     {
         if (currentUser.IsAdmin)
         {
             return;
         }
 
-        foreach (var accountId in new[] { transaction.SourceAccountId, transaction.TargetAccountId })
+        foreach (var accountId in new[] { sourceAccountId, targetAccountId })
         {
             if (accountId is not null && await accountRepository.GetCustomerIdAsync(accountId.Value, ct) == currentUser.CustomerId)
             {

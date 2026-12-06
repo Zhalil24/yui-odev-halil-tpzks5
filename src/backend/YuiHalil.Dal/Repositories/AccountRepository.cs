@@ -8,6 +8,12 @@ namespace YuiHalil.Dal.Repositories;
 
 public sealed class AccountRepository(AppDbContext context) : GenericRepository<Account>(context), IAccountRepository
 {
+    public Task<long?> GetIdByAccountNoAsync(string accountNo, CancellationToken ct)
+        => Table
+            .Where(x => x.AccountNo == accountNo)
+            .Select(x => (long?)x.Id)
+            .FirstOrDefaultAsync(ct);
+
     public Task<long?> GetCustomerIdAsync(long accountId, CancellationToken ct)
         => Table
             .Where(x => x.Id == accountId)

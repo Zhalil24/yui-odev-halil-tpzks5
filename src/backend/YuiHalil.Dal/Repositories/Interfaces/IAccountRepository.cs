@@ -7,6 +7,9 @@ public interface IAccountRepository : IGenericRepository<Account>
     /// <summary>Owner of the account, or null when the account does not exist.</summary>
     Task<long?> GetCustomerIdAsync(long accountId, CancellationToken ct);
 
+    /// <summary>Id of the account with the given number (uses the unique index on account_no), or null.</summary>
+    Task<long?> GetIdByAccountNoAsync(string accountNo, CancellationToken ct);
+
     Task<long> GetNextAccountSequenceAsync(CancellationToken ct);
 
     /// <summary>
