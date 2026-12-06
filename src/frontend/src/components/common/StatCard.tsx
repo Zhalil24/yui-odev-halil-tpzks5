@@ -13,11 +13,11 @@ export function StatCard({ label, value, hint }: StatCardProps) {
       <Typography variant="body2" color="text.secondary">
         {label}
       </Typography>
-      <Typography variant="h5" sx={{ mt: 0.5 }}>
+      <Typography variant="h5" component="div" sx={{ mt: 0.5 }}>
         {value}
       </Typography>
       {hint && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" component="div" color="text.secondary">
           {hint}
         </Typography>
       )}

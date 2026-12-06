@@ -15,7 +15,8 @@ transfer yapabildiği; eşzamanlı kullanıma dayanıklı bir finansal işlem AP
 | Güvenlik | JWT (Admin / Customer rolleri), PBKDF2 şifre hash, login rate limit |
 | Dokümantasyon | OpenAPI + Scalar UI |
 | Test | xUnit, NSubstitute, Testcontainers (gerçek PostgreSQL), WebApplicationFactory |
-| Çalıştırma | Docker Compose (postgres → flyway → api) |
+| Frontend | React 19 + TypeScript + Vite, MUI, Redux Toolkit, React Router, axios, Recharts |
+| Çalıştırma | Docker Compose (postgres → flyway → api → web) |
 
 ## Hızlı başlangıç (Docker)
 
@@ -25,10 +26,12 @@ Gereksinim: Docker Desktop.
 docker compose up --build
 ```
 
-Sıra: `postgres` sağlıklı olunca `flyway` migration'ları uygular ve kapanır; ardından `api` başlar.
+Sıra: `postgres` sağlıklı olunca `flyway` migration'ları uygular ve kapanır; ardından `api`, en son `web` (nginx) başlar.
+nginx `/api` isteklerini API container'ına yönlendirir; tarayıcı tek origin ile konuşur.
 
 | Adres | Açıklama |
 |---|---|
+| http://localhost:3000 | Web arayüzü (React) |
 | http://localhost:8080/scalar | API dokümantasyonu ve deneme arayüzü |
 | http://localhost:8080/openapi/v1.json | OpenAPI dokümanı |
 | http://localhost:8080/health | Sağlık kontrolü |
@@ -55,6 +58,28 @@ dotnet run --project src/backend/YuiHalil.Api
 
 `appsettings.Development.json` lokal bağlantı bilgilerini ve geliştirme admin kullanıcısını içerir.
 
+```bash
+# Frontend (http://localhost:5173, /api istekleri Vite proxy ile 5080'e gider)
+cd src/frontend
+npm install
+npm run dev
+```
+
+### Frontend yapısı
+
+```
+src/frontend/src/
+  api/          axios instance + interceptor'lar (token ekleme, hata normalizasyonu, 401'de çıkış), endpoint modülleri
+  store/        Redux Toolkit: slice'lar (auth, customers, accounts, transactions, reports, notification),
+                createApiThunk (tipli hata), oturumu saklayan listener middleware
+  pages/        Route başına sayfa bileşenleri (veri çeker, bileşenleri birleştirir)
+  components/   Sunum bileşenleri (tablolar, dialog'lar, filtreler, grafikler)
+  layouts/      Ana iskelet (üst bar + menü)
+  routes/       Route tanımları ve ProtectedRoute (giriş / admin rolü)
+  types/        Backend DTO'larının TypeScript karşılıkları
+  utils/        Biçimlendirme, etiketler, doğrulama
+```
+
 ### Migration (Flyway)
 
 - Yeni değişiklik = yeni dosya: `db/sql/V{n}__aciklama.sql`. Uygulanmış bir dosya değiştirilmez.
@@ -75,6 +100,7 @@ para çekme istekleri göndererek kilitleme stratejisini doğrular.
 
 ```
 db/sql/                    Flyway migration'ları (şema, index, trigger)
+src/frontend/              React arayüzü
 src/backend/
   YuiHalil.Api/            Controller, validator, exception handler, JWT, Program.cs
   YuiHalil.Bll/            Servisler, iş kuralları, yetki kontrolü, mapping

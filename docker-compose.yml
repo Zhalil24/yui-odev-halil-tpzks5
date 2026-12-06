@@ -54,5 +54,14 @@ services:
       flyway:
         condition: service_completed_successfully
 
+  web:
+    build:
+      context: ./src/frontend
+    container_name: yui-web
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - api
+
 volumes:
   postgres-data:
