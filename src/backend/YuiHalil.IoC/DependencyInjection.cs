@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
 
         return services;
     }
@@ -29,6 +30,7 @@ public static class DependencyInjection
         TypeAdapterConfig.GlobalSettings.Scan(typeof(BllAssemblyMarker).Assembly);
 
         services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<IAccountService, AccountService>();
 
         return services;
     }

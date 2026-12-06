@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using YuiHalil.Bll.Services.Interfaces;
+using YuiHalil.Dto.Accounts;
 using YuiHalil.Dto.Customers;
 using YuiHalil.Model.Paging;
 using YuiHalil.Model.Queries;
@@ -9,7 +10,7 @@ namespace YuiHalil.Api.Controllers;
 [ApiController]
 [Route("api/customers")]
 [Produces("application/json")]
-public sealed class CustomersController(ICustomerService customerService) : ControllerBase
+public sealed class CustomersController(ICustomerService customerService, IAccountService accountService) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<CustomerResponse>(StatusCodes.Status201Created)]
@@ -38,4 +39,10 @@ public sealed class CustomersController(ICustomerService customerService) : Cont
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CustomerResponse>> Update(long id, UpdateCustomerRequest request, CancellationToken ct)
         => Ok(await customerService.UpdateAsync(id, request, ct));
+
+    [HttpGet("{id:long}/accounts")]
+    [ProducesResponseType<IReadOnlyList<AccountResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<AccountResponse>>> GetAccounts(long id, CancellationToken ct)
+        => Ok(await accountService.GetByCustomerIdAsync(id, ct));
 }
