@@ -2,8 +2,11 @@ using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using YuiHalil.Bll;
+using YuiHalil.Bll.Services;
+using YuiHalil.Bll.Services.Interfaces;
 using YuiHalil.Dal;
 using YuiHalil.Dal.Context;
+using YuiHalil.Dal.Repositories;
 using YuiHalil.Dal.Repositories.Interfaces;
 
 namespace YuiHalil.IoC;
@@ -16,6 +19,7 @@ public static class DependencyInjection
 
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
 
         return services;
     }
@@ -23,6 +27,8 @@ public static class DependencyInjection
     public static IServiceCollection AddBll(this IServiceCollection services)
     {
         TypeAdapterConfig.GlobalSettings.Scan(typeof(BllAssemblyMarker).Assembly);
+
+        services.AddScoped<ICustomerService, CustomerService>();
 
         return services;
     }
