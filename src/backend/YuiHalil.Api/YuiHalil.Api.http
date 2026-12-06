@@ -1,0 +1,51 @@
+@baseUrl = http://localhost:5080
+
+### Login as development admin
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@yui.local", "password": "Admin123!" }
+
+###
+@token = {{login.response.body.$.accessToken}}
+
+### Create customer (also creates the customer's login)
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "firstName": "Ayşe", "lastName": "Yılmaz", "email": "ayse@example.com", "phoneNumber": "+90 555 000 0000", "password": "Ayse12345" }
+
+### Open account
+POST {{baseUrl}}/api/accounts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "customerId": 1 }
+
+### Deposit
+POST {{baseUrl}}/api/accounts/1/deposits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": 1000, "description": "Initial deposit" }
+
+### Transfer
+POST {{baseUrl}}/api/transfers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "sourceAccountId": 1, "targetAccountId": 2, "amount": 150.75, "description": "Rent" }
+
+### History (filtered, sorted, paged)
+GET {{baseUrl}}/api/accounts/1/transactions?type=Transfer&minAmount=100&sortBy=Amount&sortDirection=Desc&page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### Monthly report
+GET {{baseUrl}}/api/reports/periodic?period=Monthly
+Authorization: Bearer {{token}}
+
+### Account statement
+GET {{baseUrl}}/api/reports/accounts/1/statement?from=2026-12-01&to=2027-01-01
+Authorization: Bearer {{token}}
