@@ -37,5 +37,22 @@ services:
       postgres:
         condition: service_healthy
 
+  api:
+    build:
+      context: .
+      dockerfile: src/backend/YuiHalil.Api/Dockerfile
+    container_name: yui-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-yui_finance};Username=${POSTGRES_USER:-yui};Password=${POSTGRES_PASSWORD:-yui_dev_password}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789abcdef}
+      Admin__Email: ${ADMIN_EMAIL:-admin@yui.local}
+      Admin__Password: ${ADMIN_PASSWORD:-Admin123!}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+
 volumes:
   postgres-data:
