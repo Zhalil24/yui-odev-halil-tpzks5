@@ -38,11 +38,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.MapOpenApi().AllowAnonymous();
-app.MapScalarApiReference().AllowAnonymous();
-app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription().AllowAnonymous();
-app.MapHealthChecks("/health").AllowAnonymous();
-app.MapControllers();
+// Documentation and health endpoints are public; every API controller requires a valid token
+// unless the action is marked [AllowAnonymous] (login).
+app.MapOpenApi();
+app.MapScalarApiReference();
+app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
+app.MapHealthChecks("/health");
+app.MapControllers().RequireAuthorization();
 
 await EnsureInitialAdminAsync(app);
 

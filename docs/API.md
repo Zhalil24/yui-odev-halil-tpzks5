@@ -1,6 +1,6 @@
 # API Uç Noktaları
 
-Tüm uç noktalar (login, dokümantasyon ve health hariç) `Authorization: Bearer <token>` ister.
+Tüm API uç noktaları (login hariç) `Authorization: Bearer <token>` ister; dokümantasyon ve health açıktır.
 Canlı ve güncel doküman: `/scalar` (OpenAPI: `/openapi/v1.json`). Enum'lar JSON'da metin olarak gelir (`"Deposit"`).
 
 ## Yetki modeli

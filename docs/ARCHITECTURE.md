@@ -88,7 +88,8 @@ Doğrulama: integration testleri gerçek PostgreSQL'de 80 paralel karşılıklı
 
 - Girdi biçimi FluentValidation ile (Api), iş kuralları servislerde (Bll) kontrol edilir.
 - Hatalar RFC 7807 ProblemDetails + sabit `errorCode`; 500'lerde iç detay dönmez, sadece loglanır.
-- JWT (HMAC-SHA256), roller Admin/Customer; tüm uç noktalar varsayılan olarak kimlik ister (fallback policy).
+- JWT (HMAC-SHA256), roller Admin/Customer; tüm API controller'ları kimlik ister (`MapControllers().RequireAuthorization()`),
+  login `[AllowAnonymous]`. Global fallback policy kullanılmadı; Scalar'ın statik dosyalarını da engelliyordu.
 - Kaynak bazlı yetki: müşteri yalnızca kendi verisine erişir (`IAccessGuard`).
 - Şifreler ASP.NET Core Identity `PasswordHasher` (PBKDF2) ile saklanır; hatalı girişte e-postanın var olup
   olmadığı açığa çıkmaz; login IP başına rate limit'lidir.

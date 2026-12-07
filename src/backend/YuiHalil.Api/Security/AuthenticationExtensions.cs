@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using YuiHalil.Bll.Security;
@@ -41,9 +40,9 @@ public static class AuthenticationExtensions
                 };
             });
 
-        // Every endpoint requires a valid token unless it is marked [AllowAnonymous].
-        services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        // Controllers require a token (see Program.cs: MapControllers().RequireAuthorization()).
+        // A global fallback policy is not used: it would also block the static files of the Scalar UI.
+        services.AddAuthorization();
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
